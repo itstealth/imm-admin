@@ -353,7 +353,6 @@ const BannerManager = () => {
 
   const bannerCategories = [
     "Uncategorized",
-    "Uncategorized Mobile",
     "Slider1",
     "Slider1 Mobile",
     "Slider2",
