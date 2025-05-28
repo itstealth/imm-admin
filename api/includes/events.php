@@ -167,31 +167,46 @@ function updateEvent($conn, $id)
             }
         }
 
-        // Handle gallery - update only if new images were provided
-        if (!empty($data['gallery'])) {
-            $newGallery = false;
-            foreach ($data['gallery'] as $image) {
-                if (strpos($image, 'data:image') === 0) {
-                    $newGallery = true;
-                    break;
-                }
-            }
+        // Handle gallery updates
+        // The frontend sends the 'gallery' array representing the desired final state.
+        // This can be an empty array if all images are to be removed.
+        if (isset($data['gallery'])) {
+            // First, delete all existing gallery images for this event.
+            $deleteGallery = $conn->prepare("DELETE FROM event_gallery WHERE event_id = ?");
+            $deleteGallery->execute([$id]);
 
-            if ($newGallery) {
-                // Delete existing gallery
-                $deleteGallery = $conn->prepare("DELETE FROM event_gallery WHERE event_id = ?");
-                $deleteGallery->execute([$id]);
-
-                // Insert new gallery
-                $stmt = $conn->prepare("INSERT INTO event_gallery (event_id, image_url) VALUES (:event_id, :image_url)");
+            // Now, if the provided gallery array is not empty, insert each image.
+            if (is_array($data['gallery']) && !empty($data['gallery'])) {
+                $stmtInsertGallery = $conn->prepare("INSERT INTO event_gallery (event_id, image_url) VALUES (:event_id, :image_url)");
                 foreach ($data['gallery'] as $image) {
-                    $galleryPath = strpos($image, 'data:image') === 0
-                        ? saveBase64Image($image, 'gallery')
-                        : $image;
-                    $stmt->execute([':event_id' => $id, ':image_url' => $galleryPath]);
+                    $galleryPath = $image; // Default to existing URL
+
+                    // Check if the image is a new base64 encoded image.
+                    // Ensure $image is a string before calling strpos.
+                    if (is_string($image) && strpos($image, 'data:image') === 0) {
+                        try {
+                            $galleryPath = saveBase64Image($image, 'gallery');
+                        } catch (Exception $e) {
+                            // Log error and skip this image, allowing others to process.
+                            error_log("Error saving gallery image for event ID $id: " . $e->getMessage());
+                            continue; // Skip to the next image
+                        }
+                    }
+
+                    // Ensure galleryPath is a non-empty string before inserting.
+                    // This handles cases where saveBase64Image might have failed silently (if not throwing exception)
+                    // or if an empty/invalid URL was somehow passed from frontend.
+                    if (is_string($galleryPath) && !empty(trim($galleryPath))) {
+                        $stmtInsertGallery->execute([':event_id' => $id, ':image_url' => $galleryPath]);
+                    } else {
+                        error_log("Skipping invalid or empty gallery image path for event ID: " . $id . ". Image data: " . print_r($image, true));
+                    }
                 }
             }
+            // If $data['gallery'] was an empty array, all images were deleted by the DELETE query above,
+            // and this block correctly does not add any new ones.
         }
+        // If the 'gallery' key was not present in $data, no changes are intended or made to the gallery.
 
         // Return updated event
         echo json_encode(getEventById($conn, $id));

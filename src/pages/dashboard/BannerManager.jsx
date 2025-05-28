@@ -500,7 +500,7 @@ const BannerManager = () => {
                       className="grid gap-3 p-3 border rounded-md"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                        <div className="h-12 w-auto rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
                           <img
                             src={
                               URL.createObjectURL(file) || "/placeholder.svg"
@@ -639,7 +639,7 @@ const BannerManager = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {banners.filter(filterBanners).map((banner) => (
                 <Card key={banner.id} className="overflow-hidden group">
-                  <div className="relative aspect-[22/10]">
+                  <div className="relative aspect-[22/8]">
                     <img
                       src={banner.url || "/placeholder.svg"}
                       alt={banner.title}
