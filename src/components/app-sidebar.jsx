@@ -113,6 +113,11 @@ const data = {
       url: "/testimonial",
       icon: UserRound,
     },
+    {
+      title: "Brochure Submissions",
+      url: "/brochure-submissions",
+      icon: Users,
+    },
     // {
     //   title: "Documentation",
     //   url: "#",

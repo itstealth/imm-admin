@@ -18,6 +18,9 @@ try {
             break;
 
         case 'POST':
+            // Force PHP to process the entire request before responding
+            ob_start();
+            
             if (isset($_POST['id'])) {
                 $id = $_POST['id'];
                 $title = $_POST['title'] ?? '';
@@ -28,9 +31,9 @@ try {
                 $file = $_FILES['file'] ?? null;
                 $logo_file = $_FILES['logo_file'] ?? null;
                 
-                $placement->updatePlacement($id, $title, $year, $category, $description, $link, $file, $logo_file);
+                $result = $placement->updatePlacement($id, $title, $year, $category, $description, $link, $file, $logo_file);
                 http_response_code(200);
-                echo json_encode(['message' => 'Placement data updated successfully']);
+                echo json_encode(['message' => 'Placement data updated successfully', 'id' => $id]);
             } else {
                 $title = $_POST['title'] ?? '';
                 $year = $_POST['year'] ?? '';
@@ -42,9 +45,16 @@ try {
                 
                 if (!$file) throw new Exception('No file uploaded.');
                 $id = $placement->uploadPlacement($title, $year, $category, $description, $link, $file, $logo_file);
+                
+                // Ensure database operation is complete
+                $placement->closeConnection();
+                
                 http_response_code(201);
                 echo json_encode(['id' => $id, 'message' => 'Placement data uploaded successfully']);
             }
+            
+            // Make sure all output is sent before ending the script
+            ob_end_flush();
             break;
 
         case 'DELETE':

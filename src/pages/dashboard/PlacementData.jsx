@@ -38,7 +38,6 @@ const PlacementData = () => {
   const [newImagePreview, setNewImagePreview] = useState(null);
   const [newImageFile, setNewImageFile] = useState(null);
   const replaceFileInputRef = useRef(null);
-  const logoFileInputRef = useRef(null);
   const [newLogoPreview, setNewLogoPreview] = useState(null);
   const [newLogoFile, setNewLogoFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -112,14 +111,26 @@ const PlacementData = () => {
     setSelectedFiles(files);
 
     // Initialize upload details with default values
-    const details = files.map((file) => ({
-      title: file.name.split(".")[0],
-      year: "",
-      category: defaultUploadValues.category,
-      description: "",
-      link: "",
-      logo: "",
-    }));
+    const details = files.map((file) => {
+      let title = file.name;
+      // Remove _11zon patterns with regex
+      title = title.replace(/_\d*_?11zon/g, "");
+      // Remove any numbers from the filename
+      title = title.replace(/\d+/g, "");
+      // Remove any extra underscores or spaces
+      title = title.replace(/_+/g, "_").replace(/\s+/g, " ").trim();
+      // Get everything before the last period
+      title = title.substring(0, title.lastIndexOf(".")) || title;
+
+      return {
+        title,
+        year: "",
+        category: defaultUploadValues.category,
+        description: "",
+        link: "",
+        logo: "",
+      };
+    });
 
     setUploadDetails(details);
   };
@@ -245,10 +256,6 @@ const PlacementData = () => {
     fileInputRef.current.click();
   };
 
-  const triggerLogoFileInput = (index) => {
-    logoFileInputRef.current.click();
-  };
-
   const handleLogoFileChange = (e, index) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -287,7 +294,20 @@ const PlacementData = () => {
     setIsUploading(true);
 
     try {
-      const uploadPromises = selectedFiles.map(async (file, index) => {
+      const results = [];
+
+      // Process uploads strictly sequentially, one at a time
+      for (let index = 0; index < selectedFiles.length; index++) {
+        const file = selectedFiles[index];
+
+        // Show which file is currently being uploaded
+        toast({
+          title: "Uploading",
+          description: `Processing file ${index + 1} of ${
+            selectedFiles.length
+          }: ${file.name}`,
+        });
+
         const formData = new FormData();
         formData.append("file", file);
         formData.append(
@@ -306,6 +326,7 @@ const PlacementData = () => {
           formData.append("logo_file", uploadDetails[index].logo_file);
         }
 
+        // Fully await this upload to complete before moving to the next
         const response = await fetch(API_URL, {
           method: "POST",
           body: formData,
@@ -334,12 +355,19 @@ const PlacementData = () => {
           }
         }
 
-        return await response.json();
-      });
+        const result = await response.json();
+        results.push(result);
 
-      const results = await Promise.all(uploadPromises);
+        // Update toast to confirm this file was uploaded
+        toast({
+          title: "Success",
+          description: `Completed ${index + 1} of ${selectedFiles.length}: ${
+            file.name
+          }`,
+        });
+      }
 
-      // Refresh the image list
+      // Refresh the image list only after all uploads are complete
       await fetchImages();
 
       // Clear selected files
@@ -347,8 +375,8 @@ const PlacementData = () => {
       setUploadDetails([]);
 
       toast({
-        title: "Success",
-        description: `Successfully uploaded ${results.length} item(s)`,
+        title: "Complete",
+        description: `Successfully uploaded all ${results.length} item(s) in order`,
       });
     } catch (error) {
       console.error("Error uploading data:", error);

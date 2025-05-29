@@ -12,6 +12,7 @@ import Recruiters from "./pages/dashboard/Recruiters";
 import EduTour from "./pages/dashboard/EduTour";
 import BannerManager from "./pages/dashboard/BannerManager";
 import TestimonialGallery from "./pages/dashboard/TestimonialGallery";
+import BrochureSubmissions from "./pages/dashboard/BrochureSubmissions";
 import { LoginForm } from "./pages/auth/LoginForm";
 function App() {
   return (
@@ -31,6 +32,10 @@ function App() {
             <Route path="/edutour" element={<EduTour />} />
             <Route path="/banner" element={<BannerManager />} />
             <Route path="/testimonial" element={<TestimonialGallery />} />
+            <Route
+              path="/brochure-submissions"
+              element={<BrochureSubmissions />}
+            />
           </Routes>
         </Dashboard>
       </Router>

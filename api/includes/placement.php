@@ -23,6 +23,13 @@ class Placement {
             die("Database connection failed: " . $e->getMessage());
         }
     }
+    
+    /**
+     * Closes the database connection
+     */
+    public function closeConnection() {
+        $this->db = null;
+    }
 
     public function getPlacements() {
         $stmt = $this->db->query("SELECT id, title, year, category, description, link, logo_file, file_name, created_at FROM placement ORDER BY created_at DESC");
