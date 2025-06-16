@@ -235,7 +235,7 @@ const BrochureSubmissions = () => {
 
   return (
     <div className="p">
-      <Card>
+      <Card className=" rounded-md">
         <CardHeader>
           <CardTitle className="text-2xl font-bold">
             Brochure Submissions
