@@ -31,19 +31,32 @@ class Placement {
         $this->db = null;
     }
 
-    public function getPlacements($category = null) {
+    public function getPlacements($category = null, $count = null) {
         $sql = "SELECT id, title, year, category, description, link, logo_file, file_name, created_at FROM placement";
-        $params = [];
-
+        
         if ($category && $category !== 'All' && $category !== 'all') {
-            $sql .= " WHERE category = ?";
-            $params[] = $category;
+            $sql .= " WHERE category = :category";
         }
         
-        $sql .= " ORDER BY created_at DESC";
+        if ($count && is_numeric($count)) {
+            // When count is specified, get the OLDEST records in ASC order
+            $sql .= " ORDER BY created_at ASC LIMIT :count";
+        } else {
+            // Default behavior: get ALL records, NEWEST first
+            $sql .= " ORDER BY created_at DESC";
+        }
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+
+        if ($category && $category !== 'All' && $category !== 'all') {
+            $stmt->bindValue(':category', $category, PDO::PARAM_STR);
+        }
+
+        if ($count && is_numeric($count)) {
+            $stmt->bindValue(':count', (int)$count, PDO::PARAM_INT);
+        }
+        
+        $stmt->execute();
         
         $placements = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {

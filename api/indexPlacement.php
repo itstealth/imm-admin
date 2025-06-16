@@ -14,7 +14,8 @@ try {
     switch ($method) {
         case 'GET':
             $category = $_GET['category'] ?? null;
-            $data = $placement->getPlacements($category);
+            $count = $_GET['count'] ?? null;
+            $data = $placement->getPlacements($category, $count);
             echo json_encode($data);
             break;
 
