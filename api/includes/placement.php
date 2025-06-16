@@ -31,8 +31,20 @@ class Placement {
         $this->db = null;
     }
 
-    public function getPlacements() {
-        $stmt = $this->db->query("SELECT id, title, year, category, description, link, logo_file, file_name, created_at FROM placement ORDER BY created_at DESC");
+    public function getPlacements($category = null) {
+        $sql = "SELECT id, title, year, category, description, link, logo_file, file_name, created_at FROM placement";
+        $params = [];
+
+        if ($category && $category !== 'All' && $category !== 'all') {
+            $sql .= " WHERE category = ?";
+            $params[] = $category;
+        }
+        
+        $sql .= " ORDER BY created_at DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        
         $placements = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $row['url'] = $this->uploadUrl . $row['file_name'];

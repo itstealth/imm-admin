@@ -13,7 +13,8 @@ $placement = new Placement();
 try {
     switch ($method) {
         case 'GET':
-            $data = $placement->getPlacements();
+            $category = $_GET['category'] ?? null;
+            $data = $placement->getPlacements($category);
             echo json_encode($data);
             break;
 

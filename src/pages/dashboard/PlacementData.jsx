@@ -67,26 +67,25 @@ const PlacementData = () => {
 
   useEffect(() => {
     setCurrentBreadcrumb("Placement Data");
-    // Load images when component mounts
-    fetchImages();
-  }, [setCurrentBreadcrumb, isEditDialogOpen]);
+  }, [setCurrentBreadcrumb]);
 
   useEffect(() => {
-    // Filter and set the filtered images based on activeFilter
-    if (activeFilter === "All") {
-      setFilteredImages(images);
-    } else {
-      setFilteredImages(
-        images.filter((image) => image.category === activeFilter)
-      );
-    }
-  }, [images, activeFilter]);
+    fetchImages(activeFilter);
+  }, [activeFilter, isEditDialogOpen]);
+
+  useEffect(() => {
+    setFilteredImages(images);
+  }, [images]);
 
   // Fetch images from the API
-  const fetchImages = async () => {
+  const fetchImages = async (category = "All") => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
+      let url = API_URL;
+      if (category && category !== "All") {
+        url += `?category=${encodeURIComponent(category)}`;
+      }
+      const response = await fetch(url);
 
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
@@ -241,6 +240,7 @@ const PlacementData = () => {
       );
       toast({ title: "Success", description: "Data updated successfully" });
       setIsEditDialogOpen(false);
+      fetchImages(activeFilter);
     } catch (error) {
       toast({
         title: "Error",
@@ -368,7 +368,7 @@ const PlacementData = () => {
       }
 
       // Refresh the image list only after all uploads are complete
-      await fetchImages();
+      await fetchImages(activeFilter);
 
       // Clear selected files
       setSelectedFiles([]);
