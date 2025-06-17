@@ -40,8 +40,8 @@ function getEvents($conn, $filters = [])
 
         $sql .= " GROUP BY e.id";
         
-        // Always order by newest first
-        $sql .= " ORDER BY e.created_at DESC";
+        // Always order by the event date, newest first
+        $sql .= " ORDER BY e.date DESC";
 
         if (!empty($filters['count']) && is_numeric($filters['count'])) {
             $sql .= " LIMIT ?";
