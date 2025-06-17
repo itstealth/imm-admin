@@ -2,18 +2,54 @@
 // Include the database connection
 require_once 'database.php';
 
-function getEvents($conn)
+function getEvents($conn, $filters = [])
 {
     try {
-        $stmt = $conn->query("
+        $sql = "
             SELECT e.*,
                    GROUP_CONCAT(DISTINCT t.tag) AS tags,
                    GROUP_CONCAT(DISTINCT g.image_url) AS gallery
             FROM events e
             LEFT JOIN event_tags t ON e.id = t.event_id
             LEFT JOIN event_gallery g ON e.id = g.event_id
-            GROUP BY e.id
-        ");
+        ";
+        $whereClauses = [];
+        $params = [];
+
+        if (!empty($filters['categories'])) {
+            $inPlaceholders = implode(',', array_fill(0, count($filters['categories']), '?'));
+            $whereClauses[] = "e.category IN ({$inPlaceholders})";
+            foreach ($filters['categories'] as $cat) {
+                $params[] = $cat;
+            }
+        }
+        
+        if (!empty($filters['date'])) {
+            $whereClauses[] = "e.date = ?";
+            $params[] = $filters['date'];
+        }
+
+        if (!empty($filters['title'])) {
+            $whereClauses[] = "e.title LIKE ?";
+            $params[] = '%' . $filters['title'] . '%';
+        }
+
+        if (!empty($whereClauses)) {
+            $sql .= " WHERE " . implode(' AND ', $whereClauses);
+        }
+
+        $sql .= " GROUP BY e.id";
+        
+        // Always order by newest first
+        $sql .= " ORDER BY e.created_at DESC";
+
+        if (!empty($filters['count']) && is_numeric($filters['count'])) {
+            $sql .= " LIMIT ?";
+            $params[] = (int)$filters['count'];
+        }
+
+        $stmt = $conn->prepare($sql);
+        $stmt->execute($params);
         $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Process arrays

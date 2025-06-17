@@ -17,7 +17,22 @@ if ($resource === 'events') {
     switch ($requestMethod) {
         case 'GET':
             if ($id) getEvent($conn, $id);
-            else getEvents($conn);
+            else {
+                $filters = [];
+                if (!empty($_GET['categories'])) {
+                    $filters['categories'] = explode(',', $_GET['categories']);
+                }
+                if (!empty($_GET['date'])) {
+                    $filters['date'] = $_GET['date'];
+                }
+                if (!empty($_GET['title'])) {
+                    $filters['title'] = $_GET['title'];
+                }
+                if (!empty($_GET['count'])) {
+                    $filters['count'] = $_GET['count'];
+                }
+                getEvents($conn, $filters);
+            }
             break;
         case 'POST':
             createEvent($conn);

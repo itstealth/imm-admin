@@ -67,7 +67,8 @@ export default function Events() {
   ];
 
   const [events, setEvents] = useState([]);
-  const [filteredEvents, setFilteredEvents] = useState([]);
+  const [totalEvents, setTotalEvents] = useState(0);
+  const [categoryCounts, setCategoryCounts] = useState({});
   const [filterName, setFilterName] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [filterDate, setFilterDate] = useState("");
@@ -227,48 +228,34 @@ export default function Events() {
   };
 
   useEffect(() => {
-    const loadEvents = async () => {
+    // This effect now triggers fetching whenever filters change
+    loadEvents();
+  }, [filterName, filterCategory, filterDate]);
+
+  // This effect runs once on mount to get the total count for the tab
+  useEffect(() => {
+    const fetchEventCounts = async () => {
       try {
         const response = await fetch(
           "https://stealthlearn.in/imm-admin/api/index2.php?resource=events"
         );
-        const data = await response.json();
-        setEvents(data);
-        setFilteredEvents(data);
+        const allEvents = await response.json();
+        setTotalEvents(allEvents.length);
+
+        // Calculate per-category counts
+        const counts = {};
+        eventCategories.forEach((category) => {
+          counts[category] = allEvents.filter(
+            (event) => event.category === category
+          ).length;
+        });
+        setCategoryCounts(counts);
       } catch (error) {
-        console.error("Error loading events:", error);
+        console.error("Error fetching event counts:", error);
       }
     };
-    loadEvents();
+    fetchEventCounts();
   }, []);
-
-  // Filter events based on filter criteria
-  useEffect(() => {
-    let result = [...events];
-
-    if (filterName) {
-      result = result.filter((event) =>
-        event.title.toLowerCase().includes(filterName.toLowerCase())
-      );
-    }
-
-    if (filterCategory && filterCategory !== "all") {
-      result = result.filter((event) => event.category === filterCategory);
-    }
-
-    if (filterDate) {
-      // Convert both dates to YYYY-MM-DD format for comparison
-      const filterDateFormatted = new Date(filterDate)
-        .toISOString()
-        .split("T")[0];
-      result = result.filter((event) => {
-        const eventDate = new Date(event.date).toISOString().split("T")[0];
-        return eventDate === filterDateFormatted;
-      });
-    }
-
-    setFilteredEvents(result);
-  }, [events, filterName, filterCategory, filterDate]);
 
   const resetFilters = () => {
     setFilterName("");
@@ -279,12 +266,17 @@ export default function Events() {
   // Extract loadEvents function so we can call it after updates
   const loadEvents = async () => {
     try {
+      const params = new URLSearchParams();
+      if (filterName) params.append("title", filterName);
+      if (filterCategory && filterCategory !== "all")
+        params.append("categories", filterCategory);
+      if (filterDate) params.append("date", filterDate);
+
       const response = await fetch(
-        "https://stealthlearn.in/imm-admin/api/index2.php?resource=events"
+        `https://stealthlearn.in/imm-admin/api/index2.php?resource=events&${params.toString()}`
       );
       const data = await response.json();
       setEvents(data);
-      setFilteredEvents(data);
     } catch (error) {
       console.error("Error loading events:", error);
     }
@@ -306,7 +298,7 @@ export default function Events() {
           <TabsList className="mb-6">
             <TabsTrigger value="create">Create Event</TabsTrigger>
             <TabsTrigger value="manage">
-              Manage Events ({events.length})
+              Manage Events ({totalEvents})
             </TabsTrigger>
           </TabsList>
 
@@ -358,11 +350,17 @@ export default function Events() {
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
-                      {eventCategories.map((category) => (
-                        <SelectItem key={category} value={category}>
-                          {category}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="all">
+                        All Categories ({totalEvents})
+                      </SelectItem>
+                      {eventCategories.map((category) => {
+                        const count = categoryCounts[category] || 0;
+                        return (
+                          <SelectItem key={category} value={category}>
+                            {category} ({count})
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 </div>
@@ -577,12 +575,10 @@ export default function Events() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">
-                          All Categories ({events.length})
+                          All Categories ({totalEvents})
                         </SelectItem>
                         {eventCategories.map((category) => {
-                          const count = events.filter(
-                            (event) => event.category === category
-                          ).length;
+                          const count = categoryCounts[category] || 0;
                           return (
                             <SelectItem key={category} value={category}>
                               {category} ({count})
@@ -617,17 +613,17 @@ export default function Events() {
               </CardContent>
             </Card>
 
-            {filteredEvents.length === 0 ? (
+            {events.length === 0 ? (
               <div className="p-12 text-center border rounded-lg bg-muted/50">
                 <p className="text-muted-foreground">
-                  {events.length === 0
+                  {totalEvents === 0
                     ? "No events have been created yet."
                     : "No events match your filter criteria."}
                 </p>
               </div>
             ) : (
               <div className="space-y-6">
-                {filteredEvents
+                {events
                   .sort(
                     (a, b) => new Date(b.created_at) - new Date(a.created_at)
                   )

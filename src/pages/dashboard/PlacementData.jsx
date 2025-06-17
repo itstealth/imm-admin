@@ -74,7 +74,7 @@ const PlacementData = () => {
   }, [activeFilter, isEditDialogOpen]);
 
   useEffect(() => {
-    setFilteredImages(images);
+      setFilteredImages(images);
   }, [images]);
 
   // Fetch images from the API
