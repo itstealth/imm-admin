@@ -67,21 +67,22 @@ const Research = () => {
   const fetchImages = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
+      const categories = [
+        "Uncategorized Research",
+        "International",
+        "National",
+      ];
+      const categoryQuery = categories
+        .map((c) => encodeURIComponent(c))
+        .join(",");
+      const response = await fetch(`${API_URL}?category=${categoryQuery}`);
 
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
       }
 
       const data = await response.json();
-      setImages(
-        data.filter(
-          (image) =>
-            image.category === "Uncategorized Research" ||
-            image.category === "International" ||
-            image.category === "National"
-        )
-      );
+      setImages(data); // Data is pre-filtered by the backend
     } catch (error) {
       console.error("Error fetching images:", error);
       toast({

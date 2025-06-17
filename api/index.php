@@ -13,7 +13,12 @@ $gallery = new Gallery();
 try {
     switch ($method) {
         case 'GET':
-            $images = $gallery->getImages();
+            $categories = [];
+            if (isset($_GET['category']) && !empty($_GET['category'])) {
+                $categories = explode(',', $_GET['category']);
+            }
+            $count = $_GET['count'] ?? null;
+            $images = $gallery->getImages($categories, $count);
             echo json_encode($images);
             break;
 

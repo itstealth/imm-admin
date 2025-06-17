@@ -63,14 +63,17 @@ const AwardGallery = () => {
   const fetchImages = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
+      const category = "Award"; // Hardcoded for this component
+      const response = await fetch(
+        `${API_URL}?category=${encodeURIComponent(category)}`
+      );
 
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
       }
 
       const data = await response.json();
-      setImages(data.filter((image) => image.category === "Award"));
+      setImages(data); // Data is pre-filtered by the backend
     } catch (error) {
       console.error("Error fetching images:", error);
       toast({

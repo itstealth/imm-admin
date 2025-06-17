@@ -67,7 +67,27 @@ const ImageGallery = () => {
   const fetchImages = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
+      const allowedCategories = [
+        "Uncategorized",
+        "Campus",
+        "Faculty",
+        "Student",
+        "Sports",
+        "Events",
+        "Library",
+        "Canteen",
+        "Infrastructure",
+        "Classroom",
+        "Auditorium",
+        "Activities",
+        "Festivals",
+        "Celebrations",
+        "Other",
+      ];
+      const categoryQuery = allowedCategories
+        .map((c) => encodeURIComponent(c))
+        .join(",");
+      const response = await fetch(`${API_URL}?category=${categoryQuery}`);
 
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
@@ -355,15 +375,6 @@ const ImageGallery = () => {
       return false;
     }
 
-    // Keep the existing filter to exclude International and National categories
-    if (
-      image.category === "International" ||
-      image.category === "National" ||
-      image.category === "Award"
-    ) {
-      return false;
-    }
-
     return true;
   };
 
@@ -382,16 +393,7 @@ const ImageGallery = () => {
         <div className="text-sm text-gray-500">
           {!isLoading && (
             <>
-              Showing {images.filter(filterImages).length} of{" "}
-              {
-                images.filter(
-                  (image) =>
-                    image.category !== "International" &&
-                    image.category !== "National" &&
-                    image.category !== "Award" &&
-                    image.category !== "Uncategorized Research"
-                ).length
-              }{" "}
+              Showing {images.filter(filterImages).length} of {images.length}{" "}
               images
             </>
           )}

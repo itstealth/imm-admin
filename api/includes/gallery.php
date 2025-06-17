@@ -24,8 +24,33 @@ class Gallery {
         }
     }
 
-    public function getImages() {
-        $stmt = $this->db->query("SELECT id, title, category, description, file_name, created_at FROM images ORDER BY created_at DESC");
+    public function getImages($categories = [], $count = null) {
+        $sql = "SELECT id, title, category, description, file_name, created_at FROM images";
+        $params = [];
+
+        if (!empty($categories)) {
+            $inPlaceholders = implode(',', array_fill(0, count($categories), '?'));
+            $sql .= " WHERE category IN ({$inPlaceholders})";
+            $params = $categories;
+        }
+
+        $sql .= " ORDER BY created_at DESC";
+
+        if ($count && is_numeric($count)) {
+            $sql .= " LIMIT ?";
+            $params[] = (int)$count;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        
+        $paramIndex = 1;
+        foreach ($params as $param) {
+            $type = is_int($param) ? PDO::PARAM_INT : PDO::PARAM_STR;
+            $stmt->bindValue($paramIndex++, $param, $type);
+        }
+        
+        $stmt->execute();
+
         $images = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $row['url'] = $this->uploadUrl . $row['file_name'];
