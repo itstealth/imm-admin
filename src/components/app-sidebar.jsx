@@ -18,6 +18,7 @@ import {
   School,
   Award,
   UserRound,
+  Mail,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -117,6 +118,11 @@ const data = {
       title: "Brochure Submissions",
       url: "/brochure-submissions",
       icon: Users,
+    },
+    {
+      title: "Contact Submissions",
+      url: "/contact-submissions",
+      icon: Mail,
     },
     // {
     //   title: "Documentation",

@@ -356,7 +356,7 @@ const BrochureSubmissions = () => {
                         aria-label="Select all current page rows"
                       />
                     </TableHead>
-                    <TableHead>ID</TableHead>
+                    {/* <TableHead>ID</TableHead> */}
                     <TableHead>Name</TableHead>
                     <TableHead>Mobile</TableHead>
                     <TableHead>Email</TableHead>
@@ -385,9 +385,9 @@ const BrochureSubmissions = () => {
                             aria-label={`Select row ${submission.id}`}
                           />
                         </TableCell>
-                        <TableCell className="font-medium">
+                        {/* <TableCell className="font-medium">
                           {submission.id}
-                        </TableCell>
+                        </TableCell> */}
                         <TableCell>{submission.name}</TableCell>
                         <TableCell>{submission.mobile}</TableCell>
                         <TableCell>{submission.email}</TableCell>

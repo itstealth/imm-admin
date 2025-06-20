@@ -14,6 +14,7 @@ import BannerManager from "./pages/dashboard/BannerManager";
 import TestimonialGallery from "./pages/dashboard/TestimonialGallery";
 import BrochureSubmissions from "./pages/dashboard/BrochureSubmissions";
 import { LoginForm } from "./pages/auth/LoginForm";
+import ContactSubmissions from "./pages/dashboard/ContactSubmissions";
 function App() {
   return (
     <BreadcrumbProvider>
@@ -36,6 +37,7 @@ function App() {
               path="/brochure-submissions"
               element={<BrochureSubmissions />}
             />
+            <Route path="/contact-submissions" element={<ContactSubmissions />} />
           </Routes>
         </Dashboard>
       </Router>
