@@ -37,14 +37,22 @@ class RecruitAndPartner {
                     (fullName, email, title, company, connectionType, comments) 
                     VALUES (:fullName, :email, :title, :company, :connectionType, :comments)";
             
-            // Sanitize and prepare data
+            // Sanitize data first
+            $fullName = htmlspecialchars(strip_tags($data['fullName']));
+            $email = htmlspecialchars(strip_tags($data['email']));
+            $title = htmlspecialchars(strip_tags($data['title'] ?? ''));
+            $company = htmlspecialchars(strip_tags($data['company'] ?? ''));
+            $connectionType = htmlspecialchars(strip_tags($data['connectionType']));
+            $comments = htmlspecialchars(strip_tags($data['comments'] ?? ''));
+            
+            // Prepare and bind data
             $stmt = $this->conn->prepare($query);
-            $stmt->bindParam(':fullName', htmlspecialchars(strip_tags($data['fullName'])));
-            $stmt->bindParam(':email', htmlspecialchars(strip_tags($data['email'])));
-            $stmt->bindParam(':title', htmlspecialchars(strip_tags($data['title'] ?? '')));
-            $stmt->bindParam(':company', htmlspecialchars(strip_tags($data['company'] ?? '')));
-            $stmt->bindParam(':connectionType', htmlspecialchars(strip_tags($data['connectionType'])));
-            $stmt->bindParam(':comments', htmlspecialchars(strip_tags($data['comments'] ?? '')));
+            $stmt->bindParam(':fullName', $fullName);
+            $stmt->bindParam(':email', $email);
+            $stmt->bindParam(':title', $title);
+            $stmt->bindParam(':company', $company);
+            $stmt->bindParam(':connectionType', $connectionType);
+            $stmt->bindParam(':comments', $comments);
             
             // Execute query
             $stmt->execute();
@@ -76,6 +84,46 @@ class RecruitAndPartner {
                 "data" => $submissions
             ];
             
+        } catch (PDOException $e) {
+            return [
+                "status" => "error",
+                "message" => "Database error: " . $e->getMessage()
+            ];
+        }
+    }
+    
+    // Delete submissions by IDs
+    public function delete($ids) {
+        if (empty($ids) || !is_array($ids)) {
+            return [
+                "status" => "error",
+                "message" => "No IDs provided or invalid format."
+            ];
+        }
+
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $query = "DELETE FROM " . $this->table_name . " WHERE id IN ($placeholders)";
+            
+            $stmt = $this->conn->prepare($query);
+            
+            // Bind the IDs to the prepared statement
+            foreach ($ids as $k => $id) {
+                $stmt->bindValue(($k + 1), (int)$id, PDO::PARAM_INT);
+            }
+            
+            if ($stmt->execute()) {
+                $rowCount = $stmt->rowCount();
+                return [
+                    "status" => "success",
+                    "message" => "$rowCount submission(s) deleted successfully."
+                ];
+            } else {
+                 return [
+                    "status" => "error",
+                    "message" => "Failed to execute delete statement."
+                ];
+            }
         } catch (PDOException $e) {
             return [
                 "status" => "error",

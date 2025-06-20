@@ -19,6 +19,7 @@ import {
   Award,
   UserRound,
   Mail,
+  Handshake,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -124,6 +125,22 @@ const data = {
       url: "/contact-submissions",
       icon: Mail,
     },
+    {
+      title: "Career Manager",
+      url: "/career-manager",
+      icon: Users,
+    },
+    {
+      title: "Job Applications",
+      url: "/job-applications",
+      icon: Users,
+    },
+    {
+      title: "Recruit and Partner",
+      url: "/recruit-and-partner",
+      icon: Handshake,
+    },
+
     // {
     //   title: "Documentation",
     //   url: "#",

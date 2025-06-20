@@ -84,7 +84,7 @@
 }
 
 ::-webkit-scrollbar {
-  width: 0.5vw;
+  width: 0vw;
   height: 0.5vw;
 }
 

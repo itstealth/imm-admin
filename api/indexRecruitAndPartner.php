@@ -62,4 +62,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     echo json_encode($result);
 }
+
+// For DELETE requests - delete submissions
+if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+    $data = json_decode(file_get_contents("php://input"), true);
+    
+    if (empty($data['ids']) || !is_array($data['ids'])) {
+        http_response_code(400);
+        echo json_encode([
+            "status" => "error",
+            "message" => "Invalid or missing 'ids' parameter."
+        ]);
+        exit;
+    }
+    
+    $result = $recruitAndPartner->delete($data['ids']);
+    
+    if ($result['status'] === 'success') {
+        http_response_code(200);
+    } else {
+        http_response_code(500);
+    }
+    
+    echo json_encode($result);
+}
 ?> 
