@@ -8,6 +8,12 @@ export const API_BASE_URL =
 
 // API endpoints
 export const API_ENDPOINTS = {
+  // Base URL
+  BASE: API_BASE_URL,
+
+  // Uploads directory
+  UPLOADS: `${API_BASE_URL}/uploads`,
+
   // Gallery/Images
   GALLERY: `${API_BASE_URL}/index.php`,
 

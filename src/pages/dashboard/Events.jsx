@@ -53,6 +53,7 @@ import {
 import { API_ENDPOINTS } from "@/lib/api";
 
 const Fetch_URL = API_ENDPOINTS.EVENTS;
+const Upload_URL = API_ENDPOINTS.BASE + "/";
 export default function Events() {
   const { setCurrentBreadcrumb } = useBreadcrumb();
 
@@ -237,7 +238,7 @@ export default function Events() {
   useEffect(() => {
     const fetchEventCounts = async () => {
       try {
-        const response = await fetch(API_ENDPOINTS.EVENTS);
+        const response = await fetch(Fetch_URL);
         const allEvents = await response.json();
         setTotalEvents(allEvents.length);
 
@@ -436,7 +437,7 @@ export default function Events() {
                             typeof thumbnailPreview === "string" &&
                             !thumbnailPreview.includes("data:") &&
                             !thumbnailPreview.includes("http")
-                              ? `${Fetch_URL}${thumbnailPreview}`
+                              ? `${Upload_URL}${thumbnailPreview}`
                               : thumbnailPreview || "/placeholder.svg"
                           }
                           alt="Thumbnail preview"
@@ -490,7 +491,7 @@ export default function Events() {
                                 typeof preview === "string" &&
                                 !preview.includes("data:") &&
                                 !preview.includes("http")
-                                  ? `${Fetch_URL}${preview}`
+                                  ? `${Upload_URL}${preview}`
                                   : preview || "/placeholder.svg"
                               }
                               alt={`Gallery image ${index + 1}`}
@@ -633,7 +634,7 @@ export default function Events() {
                           <img
                             src={
                               event.image && !event.image.includes("http")
-                                ? `${Fetch_URL}${event.image}`
+                                ? `${Upload_URL}${event.image}`
                                 : event.image || "/placeholder.svg"
                             }
                             alt={event.title}
@@ -708,7 +709,7 @@ export default function Events() {
                                     <img
                                       src={
                                         img && !img.includes("http")
-                                          ? `${Fetch_URL}${img}`
+                                          ? `${Upload_URL}${img}`
                                           : img || "/placeholder.svg"
                                       }
                                       alt={`Gallery image ${index + 1}`}
@@ -873,7 +874,7 @@ export default function Events() {
                             typeof thumbnailPreview === "string" &&
                             !thumbnailPreview.includes("data:") &&
                             !thumbnailPreview.includes("http")
-                              ? `${Fetch_URL}${thumbnailPreview}`
+                              ? `${Upload_URL}${thumbnailPreview}`
                               : thumbnailPreview || "/placeholder.svg"
                           }
                           alt="Thumbnail preview"
@@ -927,7 +928,7 @@ export default function Events() {
                                 typeof preview === "string" &&
                                 !preview.includes("data:") &&
                                 !preview.includes("http")
-                                  ? `${Fetch_URL}${preview}`
+                                  ? `${Upload_URL}${preview}`
                                   : preview || "/placeholder.svg"
                               }
                               alt={`Gallery image ${index + 1}`}
