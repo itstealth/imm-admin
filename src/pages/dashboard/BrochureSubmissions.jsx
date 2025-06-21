@@ -24,8 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Search, FilterX, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
-
-const API_URL = "https://www.stealthlearn.in/imm-admin/api/indexBrochure.php";
+import { API_ENDPOINTS } from "@/lib/api";
 
 const BrochureSubmissions = () => {
   const { toast } = useToast();
@@ -75,7 +74,7 @@ const BrochureSubmissions = () => {
   const fetchSubmissions = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
+      const response = await fetch(API_ENDPOINTS.BROCHURE);
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
       }
@@ -129,7 +128,7 @@ const BrochureSubmissions = () => {
 
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetch(API_ENDPOINTS.BROCHURE, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
