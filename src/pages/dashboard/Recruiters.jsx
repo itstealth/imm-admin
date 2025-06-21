@@ -33,9 +33,10 @@ import {
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
+import { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
-const API_URL = "https://stealthlearn.in/imm-admin/api/indexRecruiter.php";
+const API_URL = API_ENDPOINTS.RECRUITERS;
 
 const Recruiters = () => {
   const { setCurrentBreadcrumb } = useBreadcrumb();

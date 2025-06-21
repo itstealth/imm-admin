@@ -22,9 +22,10 @@ import {
 import { Upload, X, Edit, ImageIcon, Loader2 } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
+import { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
-const API_URL = "https://stealthlearn.in/imm-admin/api/index.php";
+const API_URL = API_ENDPOINTS.GALLERY;
 
 const ImageGallery = () => {
   const { setCurrentBreadcrumb } = useBreadcrumb();

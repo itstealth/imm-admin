@@ -46,8 +46,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { API_ENDPOINTS } from "@/lib/api";
 
-const Fetch_URL = "https://stealthlearn.in/imm-admin/api/";
+const Fetch_URL = API_ENDPOINTS.CLUBS;
 export default function Clubs() {
   const { setCurrentBreadcrumb } = useBreadcrumb();
 
@@ -64,9 +65,7 @@ export default function Clubs() {
   // Extract loadClubs function so we can call it after updates
   const loadClubs = async () => {
     try {
-      const response = await fetch(
-        "https://stealthlearn.in/imm-admin/api/index3.php?resource=clubs"
-      );
+      const response = await fetch(API_ENDPOINTS.CLUBS);
       const data = await response.json();
       setClubs(data);
       setFilteredClubs(data);
@@ -604,87 +603,91 @@ export default function Clubs() {
             ) : (
               <div className="space-y-6">
                 {filteredClubs
-                  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                  .sort(
+                    (a, b) => new Date(b.created_at) - new Date(a.created_at)
+                  )
                   .map((club) => (
                     <Card key={club.id} className="overflow-hidden">
                       <div className="md:flex">
                         <div className="relative h-48 md:h-auto md:w-1/4">
-                        <img
-                          src={
-                            club.image && !club.image.includes("http")
-                              ? `${Fetch_URL}${club.image}`
-                              : club.image || "/placeholder.svg"
-                          }
-                          alt={club.title}
-                          className="object-cover h-full w-full"
-                        />
-                      </div>
-                      <CardContent className="flex flex-col p-6 md:w-3/4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <Badge>{club.category}</Badge>
-                            <span className="text-sm text-muted-foreground">
-                              {club.date}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              onClick={() => handleEdit(club)}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="icon"
-                              onClick={() => confirmDelete(club.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
+                          <img
+                            src={
+                              club.image && !club.image.includes("http")
+                                ? `${Fetch_URL}${club.image}`
+                                : club.image || "/placeholder.svg"
+                            }
+                            alt={club.title}
+                            className="object-cover h-full w-full"
+                          />
                         </div>
-                        <h3 className="mb-2 text-xl font-bold">{club.title}</h3>
-                        <p className="flex-grow mb-4 text-muted-foreground line-clamp-3">
-                          {club.description}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {club.tags.map((tag, index) => (
-                            <Badge key={index} variant="outline">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-
-                        {club.gallery.length > 0 && (
-                          <div className="mt-4 max-w-[60vw]">
-                            <p className="mb-2 text-sm font-medium">
-                              Gallery ({club.gallery.length})
-                            </p>
-                            <div className="flex gap-2 pb-2 overflow-x-auto">
-                              {club.gallery.map((img, index) => (
-                                <div
-                                  key={index}
-                                  className="relative flex-shrink-0 w-16 h-16"
-                                >
-                                  <img
-                                    src={
-                                      img && !img.includes("http")
-                                        ? `${Fetch_URL}${img}`
-                                        : img || "/placeholder.svg"
-                                    }
-                                    alt={`Gallery image ${index + 1}`}
-                                    className="object-cover rounded-md h-full w-full"
-                                  />
-                                </div>
-                              ))}
+                        <CardContent className="flex flex-col p-6 md:w-3/4">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2">
+                              <Badge>{club.category}</Badge>
+                              <span className="text-sm text-muted-foreground">
+                                {club.date}
+                              </span>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => handleEdit(club)}
+                              >
+                                <Edit className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="icon"
+                                onClick={() => confirmDelete(club.id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
                             </div>
                           </div>
-                        )}
-                      </CardContent>
-                    </div>
-                  </Card>
-                ))}
+                          <h3 className="mb-2 text-xl font-bold">
+                            {club.title}
+                          </h3>
+                          <p className="flex-grow mb-4 text-muted-foreground line-clamp-3">
+                            {club.description}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {club.tags.map((tag, index) => (
+                              <Badge key={index} variant="outline">
+                                {tag}
+                              </Badge>
+                            ))}
+                          </div>
+
+                          {club.gallery.length > 0 && (
+                            <div className="mt-4 max-w-[60vw]">
+                              <p className="mb-2 text-sm font-medium">
+                                Gallery ({club.gallery.length})
+                              </p>
+                              <div className="flex gap-2 pb-2 overflow-x-auto">
+                                {club.gallery.map((img, index) => (
+                                  <div
+                                    key={index}
+                                    className="relative flex-shrink-0 w-16 h-16"
+                                  >
+                                    <img
+                                      src={
+                                        img && !img.includes("http")
+                                          ? `${Fetch_URL}${img}`
+                                          : img || "/placeholder.svg"
+                                      }
+                                      alt={`Gallery image ${index + 1}`}
+                                      className="object-cover rounded-md h-full w-full"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </CardContent>
+                      </div>
+                    </Card>
+                  ))}
               </div>
             )}
           </TabsContent>

@@ -39,8 +39,9 @@ import {
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
+import { API_ENDPOINTS } from "@/lib/api";
 
-const API_URL = "https://stealthlearn.in/imm-admin/api/indexCareer.php";
+const API_URL = API_ENDPOINTS.CAREER;
 
 export default function CareerManager() {
   const { setCurrentBreadcrumb } = useBreadcrumb();

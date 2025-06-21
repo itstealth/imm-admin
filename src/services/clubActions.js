@@ -1,11 +1,10 @@
 "use client";
 
-// Base URL for API requests
-const API_BASE_URL = "https://stealthlearn.in/imm-admin/api"; // This is correct
+import { API_ENDPOINTS } from "@/lib/api";
 
 export async function createClub(clubData) {
   try {
-    const response = await fetch(`${API_BASE_URL}/index3.php?resource=clubs`, {
+    const response = await fetch(API_ENDPOINTS.CLUBS, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(clubData),
@@ -18,14 +17,11 @@ export async function createClub(clubData) {
 
 export async function updateClub(clubData) {
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/index3.php?resource=clubs&id=${clubData.id}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(clubData),
-      }
-    );
+    const response = await fetch(`${API_ENDPOINTS.CLUBS}&id=${clubData.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(clubData),
+    });
     return handleResponse(response);
   } catch (error) {
     throw new Error("Network error: " + error.message);
@@ -34,12 +30,9 @@ export async function updateClub(clubData) {
 
 export async function deleteClub(clubId) {
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/index3.php?resource=clubs&id=${clubId}`,
-      {
-        method: "DELETE",
-      }
-    );
+    const response = await fetch(`${API_ENDPOINTS.CLUBS}&id=${clubId}`, {
+      method: "DELETE",
+    });
     return handleResponse(response);
   } catch (error) {
     throw new Error("Network error: " + error.message);

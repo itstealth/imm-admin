@@ -7,7 +7,21 @@ define('DB_NAME', 'imm_cms');
 
 // File upload configuration
 define('UPLOAD_DIR', __DIR__ . '/../uploads/');  // Adjust path as needed
-define('UPLOAD_URL', 'https://stealthlearn.in/imm-admin/api/uploads/');  // Your local URL
+
+// Get the base URL from environment or use a default
+$base_url = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
+$script_name = $_SERVER['SCRIPT_NAME'] ?? '';
+$api_path = dirname(dirname($script_name));
+
+// For production (cPanel), use the hardcoded URL
+// For local development, construct from current environment
+if ($base_url === 'stealthlearn.in') {
+    define('UPLOAD_URL', 'https://stealthlearn.in/imm-admin/api/uploads/');
+} else {
+    // Local development - construct from current environment
+    define('UPLOAD_URL', $protocol . '://' . $base_url . $api_path . '/uploads/');
+}
 
 // Error reporting for development
 ini_set('display_errors', 1);

@@ -23,9 +23,10 @@ import {
 import { Upload, X, Edit, ImageIcon, Loader2 } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
+import { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
-const API_URL = "https://stealthlearn.in/imm-admin/api/indexPlacement.php";
+const API_URL = API_ENDPOINTS.PLACEMENT;
 
 const PlacementData = () => {
   const { setCurrentBreadcrumb } = useBreadcrumb();
@@ -74,7 +75,7 @@ const PlacementData = () => {
   }, [activeFilter, isEditDialogOpen]);
 
   useEffect(() => {
-      setFilteredImages(images);
+    setFilteredImages(images);
   }, [images]);
 
   // Fetch images from the API

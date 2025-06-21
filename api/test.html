@@ -92,8 +92,14 @@
     <div class="results" id="results"></div>
 
     <script>
-      // Base API URL
-      const API_URL = "https://stealthlearn.in/imm-admin/api/index.php";
+      // Dynamic API URL - automatically detects current location
+      const currentProtocol = window.location.protocol;
+      const currentHost = window.location.host;
+      const currentPath = window.location.pathname;
+      const apiPath = currentPath.substring(0, currentPath.lastIndexOf("/"));
+      const API_URL = `${currentProtocol}//${currentHost}${apiPath}/index.php`;
+
+      console.log("Using API URL:", API_URL);
 
       // Upload Form
       document

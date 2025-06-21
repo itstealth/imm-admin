@@ -50,8 +50,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { API_ENDPOINTS } from "@/lib/api";
 
-const Fetch_URL = "https://stealthlearn.in/imm-admin/api/";
+const Fetch_URL = API_ENDPOINTS.EVENTS;
 export default function Events() {
   const { setCurrentBreadcrumb } = useBreadcrumb();
 
@@ -236,9 +237,7 @@ export default function Events() {
   useEffect(() => {
     const fetchEventCounts = async () => {
       try {
-        const response = await fetch(
-          "https://stealthlearn.in/imm-admin/api/index2.php?resource=events"
-        );
+        const response = await fetch(API_ENDPOINTS.EVENTS);
         const allEvents = await response.json();
         setTotalEvents(allEvents.length);
 
@@ -273,7 +272,7 @@ export default function Events() {
       if (filterDate) params.append("date", filterDate);
 
       const response = await fetch(
-        `https://stealthlearn.in/imm-admin/api/index2.php?resource=events&${params.toString()}`
+        `${API_ENDPOINTS.EVENTS}&${params.toString()}`
       );
       const data = await response.json();
       setEvents(data);

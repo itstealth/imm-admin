@@ -15,9 +15,10 @@ import {
 import { Search, Trash2, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
+import { API_ENDPOINTS } from "@/lib/api";
 
-const API_URL = "https://stealthlearn.in/imm-admin/api/indexJobApplication.php";
-const BASE_URL = "https://stealthlearn.in/imm-admin/api/";
+const API_URL = API_ENDPOINTS.JOB_APPLICATIONS;
+const BASE_URL = API_ENDPOINTS.UPLOADS;
 
 const JobApplications = () => {
   const { toast } = useToast();

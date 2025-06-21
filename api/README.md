@@ -25,12 +25,15 @@ This is the PHP backend for the Image Gallery component. It provides a RESTful A
 
 4. **Testing the API**:
 
-   - Access the test interface at: https://stealthlearn.in/imm-admin/api/test.html
+   - Access the test interface at: `http://localhost/api/test.html` (for local development)
+   - For production: `https://stealthlearn.in/imm-admin/api/test.html`
    - This simple interface lets you test uploading, viewing, and deleting images
 
 5. **React Connection**:
-   - Update the API_URL in the React component (ImageGallery.jsx) if your local setup is different
-   - Default URL is: `https://stealthlearn.in/imm-admin/api/index.php`
+   - The frontend now uses environment variables for API URLs
+   - For local development: `VITE_API_BASE_URL=http://localhost/imm-admin-panel/api`
+   - For production: `VITE_API_BASE_URL=https://stealthlearn.in/imm-admin/api`
+   - Update the `.env` file in the frontend project root to match your environment
 
 ## API Endpoints
 
@@ -42,8 +45,16 @@ The API supports the following operations:
 - **PUT /api/index.php**: Update an existing image (requires id, title, category, and optionally a new file)
 - **DELETE /api/index.php?id=X**: Delete an image by ID
 
+## Environment Configuration
+
+The API automatically detects the environment:
+
+- **Local Development**: Automatically constructs URLs based on the current server environment
+- **Production**: Uses hardcoded URLs for the production domain
+
 ## Troubleshooting
 
 - **File Upload Issues**: Make sure the `uploads` directory has proper write permissions
 - **CORS Errors**: The API has CORS headers set to allow all origins. If you're still having issues, check your browser's CORS settings
 - **Database Connection Errors**: Verify your MySQL credentials in `includes/config.php`
+- **URL Issues**: The API automatically detects the environment, but you can manually adjust the UPLOAD_URL in `includes/config.php` if needed

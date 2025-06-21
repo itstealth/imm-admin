@@ -17,9 +17,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Search, FilterX, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
+import { API_ENDPOINTS } from "@/lib/api";
 
-const API_URL =
-  "https://stealthlearn.in/imm-admin/api/indexRecruitAndPartner.php";
+const API_URL = API_ENDPOINTS.RECRUIT_AND_PARTNER;
 
 const RecruitAndPartnerSubmissions = () => {
   const { toast } = useToast();
