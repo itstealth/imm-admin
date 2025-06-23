@@ -12,6 +12,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once 'includes/database.php';
 require_once 'includes/brochure.php';
+require_once __DIR__ . '/middleware/auth.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+    validate_token();
+}
 
 $database = new Database();
 $db = $database->getConnection();

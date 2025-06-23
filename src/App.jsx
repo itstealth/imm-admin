@@ -1,11 +1,18 @@
+import {
+  BrowserRouter as Router,
+  Route,
+  Routes,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
+import { useAuth } from "./contexts/AuthContext";
 import Dashboard from "./pages/dashboard/Dashboard";
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import ImageGallery from "./pages/dashboard/ImageGallery";
 import Events from "./pages/dashboard/Events";
 import Clubs from "./pages/dashboard/Clubs";
 import { BreadcrumbProvider } from "./contexts/BreadcrumbContext";
 import FacultyGallery from "./pages/dashboard/FacultyGallery";
-import PlacementGallery from "./pages/dashboard/PlacementData";
+import PlacementData from "./pages/dashboard/PlacementData";
 import Research from "./pages/dashboard/Research";
 import AwardGallery from "./pages/dashboard/AwardGallery";
 import Recruiters from "./pages/dashboard/Recruiters";
@@ -18,20 +25,42 @@ import ContactSubmissions from "./pages/dashboard/ContactSubmissions";
 import CareerManager from "./pages/dashboard/CareerManager";
 import JobApplications from "./pages/dashboard/JobApplications";
 import RecruitAndPartnerSubmissions from "./pages/dashboard/RecruitAndPartnerSubmissions";
+import UserManagement from "./pages/dashboard/UserManagement";
+
+// A wrapper for routes that should only be accessible to authenticated users
+const ProtectedRoute = () => {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? (
+    <Dashboard>
+      <Outlet />
+    </Dashboard>
+  ) : (
+    <Navigate to="/login" replace />
+  );
+};
+
+// A wrapper for the login route to redirect if already authenticated
+const LoginRoute = () => {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Navigate to="/" replace /> : <LoginForm />;
+};
 
 function App() {
   return (
     <BreadcrumbProvider>
       <Router>
-        <Dashboard>
-          <Routes>
-            <Route path="/login" element={<LoginForm />} />
+        <Routes>
+          {/* Publicly accessible login route */}
+          <Route path="/login" element={<LoginRoute />} />
+
+          {/* Protected routes wrapped by Dashboard */}
+          <Route element={<ProtectedRoute />}>
             <Route path="/" element={<ImageGallery />} />
             <Route path="/research" element={<Research />} />
             <Route path="/events" element={<Events />} />
             <Route path="/clubs" element={<Clubs />} />
             <Route path="/faculty" element={<FacultyGallery />} />
-            <Route path="/placements" element={<PlacementGallery />} />
+            <Route path="/placements" element={<PlacementData />} />
             <Route path="/award" element={<AwardGallery />} />
             <Route path="/recruiters" element={<Recruiters />} />
             <Route path="/edutour" element={<EduTour />} />
@@ -41,12 +70,19 @@ function App() {
               path="/brochure-submissions"
               element={<BrochureSubmissions />}
             />
-            <Route path="/contact-submissions" element={<ContactSubmissions />} />
+            <Route
+              path="/contact-submissions"
+              element={<ContactSubmissions />}
+            />
             <Route path="/career-manager" element={<CareerManager />} />
             <Route path="/job-applications" element={<JobApplications />} />
-            <Route path="/recruit-and-partner" element={<RecruitAndPartnerSubmissions />} />
-          </Routes>
-        </Dashboard>
+            <Route
+              path="/recruit-and-partner"
+              element={<RecruitAndPartnerSubmissions />}
+            />
+            <Route path="/users" element={<UserManagement />} />
+          </Route>
+        </Routes>
       </Router>
     </BreadcrumbProvider>
   );

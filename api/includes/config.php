@@ -9,9 +9,9 @@ define('DB_NAME', 'imm_cms');
 define('UPLOAD_DIR', __DIR__ . '/../uploads/');  // Adjust path as needed
 
 // Get the base URL from environment or use a default
-$base_url = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$base_url = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
 $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
-$script_name = $_SERVER['SCRIPT_NAME'] ?? '';
+$script_name = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '';
 $api_path = dirname(dirname($script_name));
 
 // For production (cPanel), use the hardcoded URL

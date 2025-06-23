@@ -2,6 +2,7 @@
 require_once 'includes/config.php';
 require_once 'includes/database.php';
 require_once 'includes/events.php';
+require_once __DIR__ . '/middleware/auth.php';
 
 // CORS headers are already set in config.php, no need to duplicate them here
 
@@ -9,6 +10,11 @@ $db = new Database();
 $conn = $db->getConnection();
 
 $requestMethod = $_SERVER['REQUEST_METHOD'];
+
+if ($requestMethod !== 'GET') {
+    validate_token();
+}
+
 $resource = isset($_GET['resource']) ? $_GET['resource'] : null;
 $id = isset($_GET['id']) ? $_GET['id'] : null;
 

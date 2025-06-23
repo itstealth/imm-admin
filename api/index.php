@@ -6,8 +6,15 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/gallery.php';
+require_once __DIR__ . '/middleware/auth.php'; // Include the auth middleware
 
 $method = $_SERVER['REQUEST_METHOD'];
+
+// Secure POST and DELETE methods
+if ($method === 'POST' || $method === 'DELETE') {
+    $userData = validate_token(); // This will exit if the token is invalid
+}
+
 $gallery = new Gallery();
 
 try {

@@ -6,8 +6,14 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/banner.php';
+require_once __DIR__ . '/middleware/auth.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
+
+if ($method === 'POST' || $method === 'DELETE') {
+    validate_token();
+}
+
 $banner = new Banner();
 
 try {

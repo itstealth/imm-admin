@@ -2,11 +2,16 @@
 require_once 'includes/config.php';
 require_once 'includes/database.php';
 require_once 'includes/recruitandpartner.php';
+require_once __DIR__ . '/middleware/auth.php';
 
 // Initialize the database connection
 $database = new Database();
 $db = $database->getConnection();
 $recruitAndPartner = new RecruitAndPartner($db);
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET' || $_SERVER['REQUEST_METHOD'] === 'DELETE') {
+    validate_token();
+}
 
 // Set response headers
 header("Access-Control-Allow-Origin: *");

@@ -12,12 +12,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 include_once 'includes/database.php';
 include_once 'includes/jobApplication.php';
+include_once __DIR__ . '/middleware/auth.php';
 
 $database = new Database();
 $db = $database->getConnection();
 $application = new JobApplication($db);
 
 $method = $_SERVER['REQUEST_METHOD'];
+
+if ($method === 'GET' || $method === 'DELETE') {
+    validate_token();
+}
 
 switch ($method) {
     case 'GET':
