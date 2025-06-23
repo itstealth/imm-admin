@@ -27,7 +27,13 @@ import { NavMain } from "@/components/nav-main";
 import { NavProjects } from "@/components/nav-projects";
 import { NavUser } from "@/components/nav-user";
 import { TeamSwitcher } from "@/components/team-switcher";
-import { Sidebar } from "@/components/ui/sidebar";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarRail,
+} from "@/components/ui/sidebar";
 
 // Define role-based access for menu items
 const navMainRoles = {
@@ -162,6 +168,19 @@ const allNavMain = [
 ];
 
 const data = {
+  user: {
+    name: "shadcn",
+    email: "m@example.com",
+    avatar: "/avatars/shadcn.jpg",
+  },
+  teams: [
+    {
+      name: "IMM India",
+      logo: GalleryVerticalEnd,
+      plan: "Enterprise",
+    },
+   
+  ],
   projects: [
     {
       name: "Design Engineering",
@@ -181,12 +200,8 @@ const data = {
   ],
 };
 
-export default function AppSidebar() {
-  const { role, user } = useAuth();
-
-  const teamForSwitcher = user
-    ? { name: user.username, label: user.username, logo: UserRound }
-    : { name: "Guest", label: "Guest", logo: UserRound };
+export function AppSidebar({ ...props }) {
+  const { role } = useAuth();
 
   // Filter nav items based on user role
   const getVisibleNavItems = (userRole) => {
@@ -197,21 +212,17 @@ export default function AppSidebar() {
   const navMain = getVisibleNavItems(role);
 
   return (
-    <Sidebar className="h-full w-full">
-      <div className="flex h-full min-h-0 flex-col gap-y-4">
-        <TeamSwitcher
-          isCollapsed={false}
-          teams={[teamForSwitcher]}
-          activeTeam={teamForSwitcher}
-        />
-        <NavMain isCollapsed={false} items={navMain} />
-        {role === "admin" && (
-          <NavProjects isCollapsed={false} links={data.projects} />
-        )}
-        <div className="mt-auto">
-          <NavUser />
-        </div>
-      </div>
+    <Sidebar collapsible="icon" {...props}>
+      <SidebarHeader>
+        <TeamSwitcher teams={data.teams} />
+      </SidebarHeader>
+      <SidebarContent>
+        <NavMain items={navMain} />
+      </SidebarContent>
+      <SidebarFooter>
+        <NavUser user={data.user} />
+      </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }
