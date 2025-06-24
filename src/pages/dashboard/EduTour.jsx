@@ -33,7 +33,7 @@ import {
 import { Upload, X, Edit, MapIcon, Loader2 } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
 const API_URL = API_ENDPOINTS.EDUTOUR;
@@ -85,19 +85,15 @@ const EduTour = () => {
   const fetchTours = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setTours(data);
+      const response = await api.get(API_URL);
+      setTours(response.data);
     } catch (error) {
       console.error("Error fetching tours:", error);
       toast({
         title: "Error",
-        description: "Failed to load tours. Please try again later.",
+        description:
+          error.response?.data?.message ||
+          "Failed to load tours. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -137,15 +133,7 @@ const EduTour = () => {
     if (!tourToDelete) return;
 
     try {
-      const response = await fetch(`${API_URL}?id=${tourToDelete.id}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      await response.json();
+      await api.delete(`${API_URL}?id=${tourToDelete.id}`);
 
       // Update local state
       setTours(tours.filter((tour) => tour.id !== tourToDelete.id));
@@ -157,7 +145,9 @@ const EduTour = () => {
       console.error("Error deleting tour:", error);
       toast({
         title: "Error",
-        description: "Failed to delete tour. Please try again.",
+        description:
+          error.response?.data?.message ||
+          "Failed to delete tour. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -194,17 +184,11 @@ const EduTour = () => {
         formData.append("file", newImageFile);
       }
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
+      const response = await api.post(API_URL, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update tour");
-      }
-
-      const updatedTour = await response.json();
+      const updatedTour = response.data;
       setTours(
         tours.map((tour) =>
           tour.id === currentTour.id ? { ...tour, ...updatedTour } : tour
@@ -215,7 +199,7 @@ const EduTour = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.response?.data?.error || "Failed to update tour",
         variant: "destructive",
       });
     } finally {
@@ -263,35 +247,9 @@ const EduTour = () => {
         formData.append("subcategory", uploadDetails[index]?.subcategory || "");
         formData.append("description", uploadDetails[index]?.description || "");
 
-        const response = await fetch(API_URL, {
-          method: "POST",
-          body: formData,
+        return api.post(API_URL, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("Error response:", errorText);
-
-          // Try to parse as JSON if possible
-          try {
-            const errorJson = JSON.parse(errorText);
-            throw new Error(
-              errorJson.error ||
-                errorJson.message ||
-                `HTTP error! Status: ${response.status}`
-            );
-          } catch {
-            // If not JSON, throw with the text or status
-            throw new Error(
-              `Upload failed (${response.status}): ${errorText.substring(
-                0,
-                100
-              )}...`
-            );
-          }
-        }
-
-        return await response.json();
       });
 
       const results = await Promise.all(uploadPromises);
@@ -311,7 +269,8 @@ const EduTour = () => {
       console.error("Error uploading tours:", error);
       toast({
         title: "Error",
-        description: `Failed to upload: ${error.message}`,
+        description:
+          error.response?.data?.message || `Failed to upload: ${error.message}`,
         variant: "destructive",
       });
     } finally {

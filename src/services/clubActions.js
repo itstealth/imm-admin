@@ -1,48 +1,39 @@
 "use client";
 
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 export async function createClub(clubData) {
   try {
-    const response = await fetch(API_ENDPOINTS.CLUBS, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(clubData),
-    });
-    return handleResponse(response);
+    const response = await api.post(API_ENDPOINTS.CLUBS, clubData);
+    return response.data;
   } catch (error) {
-    throw new Error("Network error: " + error.message);
+    throw new Error(
+      error.response?.data?.message || "Network error: " + error.message
+    );
   }
 }
 
 export async function updateClub(clubData) {
   try {
-    const response = await fetch(`${API_ENDPOINTS.CLUBS}&id=${clubData.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(clubData),
-    });
-    return handleResponse(response);
+    const response = await api.put(
+      `${API_ENDPOINTS.CLUBS}&id=${clubData.id}`,
+      clubData
+    );
+    return response.data;
   } catch (error) {
-    throw new Error("Network error: " + error.message);
+    throw new Error(
+      error.response?.data?.message || "Network error: " + error.message
+    );
   }
 }
 
 export async function deleteClub(clubId) {
   try {
-    const response = await fetch(`${API_ENDPOINTS.CLUBS}&id=${clubId}`, {
-      method: "DELETE",
-    });
-    return handleResponse(response);
+    const response = await api.delete(`${API_ENDPOINTS.CLUBS}&id=${clubId}`);
+    return response.data;
   } catch (error) {
-    throw new Error("Network error: " + error.message);
+    throw new Error(
+      error.response?.data?.message || "Network error: " + error.message
+    );
   }
-}
-
-async function handleResponse(response) {
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Request failed");
-  }
-  return data;
 }

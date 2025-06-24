@@ -39,8 +39,11 @@ import {
 } from "@/components/ui/select";
 import api from "@/lib/api";
 import { Eye, EyeOff } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 
 const UserManagement = () => {
+  const { toast } = useToast();
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -60,7 +63,12 @@ const UserManagement = () => {
       const response = await api.get("/users.php");
       setUsers(response.data);
     } catch (error) {
-      console.error("Failed to fetch users:", error);
+      toast({
+        title: "Error fetching users",
+        description:
+          error.response?.data?.message || "Could not retrieve user data.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -99,27 +107,43 @@ const UserManagement = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const url = isEdit ? `/users.php` : "/users.php";
-    const method = isEdit ? "put" : "post";
-    const payload = isEdit
-      ? { id: currentUser.id, role: formData.role, password: formData.password }
-      : formData;
+    const url = formData.id ? `/users.php?id=${formData.id}` : "/users.php";
+    const method = formData.id ? "put" : "post";
 
     try {
-      await api[method](url, payload);
+      const response = await api[method](url, formData);
+      toast({
+        title: "Success",
+        description: response.data.message,
+      });
       fetchUsers();
-      setIsDialogOpen(false);
+      handleOpenDialog(null); // Close dialog
     } catch (error) {
-      console.error(`Failed to ${isEdit ? "update" : "create"} user:`, error);
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "An error occurred.",
+        variant: "destructive",
+      });
     }
   };
 
   const handleDeleteUser = async (userId) => {
-    try {
-      await api.delete(`/users.php?id=${userId}`);
-      fetchUsers();
-    } catch (error) {
-      console.error("Failed to delete user:", error);
+    if (window.confirm("Are you sure you want to delete this user?")) {
+      try {
+        const response = await api.delete(`/users.php?id=${userId}`);
+        toast({
+          title: "Success",
+          description: response.data.message,
+        });
+        fetchUsers();
+      } catch (error) {
+        toast({
+          title: "Error",
+          description:
+            error.response?.data?.message || "Could not delete user.",
+          variant: "destructive",
+        });
+      }
     }
   };
 

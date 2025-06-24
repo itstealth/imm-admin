@@ -23,7 +23,7 @@ import {
 import { Upload, X, Edit, ImageIcon, Loader2 } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
 const API_URL = API_ENDPOINTS.PLACEMENT;
@@ -68,7 +68,7 @@ const PlacementData = () => {
 
   useEffect(() => {
     setCurrentBreadcrumb("Placement Data");
-  }, [setCurrentBreadcrumb]);
+  }, [setCurrentBreadcrumb, isEditDialogOpen]);
 
   useEffect(() => {
     fetchImages(activeFilter);
@@ -82,23 +82,19 @@ const PlacementData = () => {
   const fetchImages = async (category = "All") => {
     setIsLoading(true);
     try {
-      let url = API_URL;
-      if (category && category !== "All") {
-        url += `?category=${encodeURIComponent(category)}`;
-      }
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setImages(data);
+      const response = await api.get(API_URL, {
+        params: {
+          category: category === "All" ? undefined : category,
+        },
+      });
+      setImages(response.data);
     } catch (error) {
       console.error("Error fetching images:", error);
       toast({
         title: "Error",
-        description: "Failed to load placement data. Please try again later.",
+        description:
+          error.response?.data?.message ||
+          "Failed to load images. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -154,32 +150,26 @@ const PlacementData = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this item?")) {
+    if (!window.confirm("Are you sure you want to delete this image?")) {
       return;
     }
 
     try {
-      const response = await fetch(`${API_URL}?id=${id}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      await response.json();
+      await api.delete(`${API_URL}?id=${id}`);
 
       // Update local state
       setImages(images.filter((image) => image.id !== id));
       toast({
         title: "Success",
-        description: "Item deleted successfully",
+        description: "Image deleted successfully",
       });
     } catch (error) {
-      console.error("Error deleting item:", error);
+      console.error("Error deleting image:", error);
       toast({
         title: "Error",
-        description: "Failed to delete item. Please try again.",
+        description:
+          error.response?.data?.message ||
+          "Failed to delete image. Please try again.",
         variant: "destructive",
       });
     }
@@ -216,36 +206,25 @@ const PlacementData = () => {
       formData.append("id", currentImage.id);
 
       if (newImageFile) {
-        formData.append("file", newImageFile);
+        formData.append("logo_path", newImageFile);
       }
 
-      if (newLogoFile) {
-        formData.append("logo_file", newLogoFile);
-      }
-
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
+      const response = await api.post(API_URL, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update placement data");
-      }
-
-      const updatedImage = await response.json();
+      const updatedImage = response.data;
       setImages(
         images.map((image) =>
           image.id === currentImage.id ? { ...image, ...updatedImage } : image
         )
       );
-      toast({ title: "Success", description: "Data updated successfully" });
+      toast({ title: "Success", description: "Image updated successfully" });
       setIsEditDialogOpen(false);
-      fetchImages(activeFilter);
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.response?.data?.error || "Failed to update image.",
         variant: "destructive",
       });
     } finally {
@@ -295,20 +274,7 @@ const PlacementData = () => {
     setIsUploading(true);
 
     try {
-      const results = [];
-
-      // Process uploads strictly sequentially, one at a time
-      for (let index = 0; index < selectedFiles.length; index++) {
-        const file = selectedFiles[index];
-
-        // Show which file is currently being uploaded
-        toast({
-          title: "Uploading",
-          description: `Processing file ${index + 1} of ${
-            selectedFiles.length
-          }: ${file.name}`,
-        });
-
+      const uploadPromises = selectedFiles.map(async (file, index) => {
         const formData = new FormData();
         formData.append("file", file);
         formData.append(
@@ -321,69 +287,34 @@ const PlacementData = () => {
           uploadDetails[index]?.category || "Uncategorized"
         );
         formData.append("description", uploadDetails[index]?.description || "");
-        formData.append("link", uploadDetails[index]?.link || "");
-
-        if (uploadDetails[index]?.logo_file) {
-          formData.append("logo_file", uploadDetails[index].logo_file);
+        if (uploadDetails[index]?.logoFile) {
+          formData.append("logo_path", uploadDetails[index].logoFile);
         }
 
-        // Fully await this upload to complete before moving to the next
-        const response = await fetch(API_URL, {
-          method: "POST",
-          body: formData,
+        return api.post(API_URL, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
+      });
 
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("Error response:", errorText);
+      const results = await Promise.all(uploadPromises);
 
-          // Try to parse as JSON if possible
-          try {
-            const errorJson = JSON.parse(errorText);
-            throw new Error(
-              errorJson.error ||
-                errorJson.message ||
-                `HTTP error! Status: ${response.status}`
-            );
-          } catch {
-            // If not JSON, throw with the text or status
-            throw new Error(
-              `Upload failed (${response.status}): ${errorText.substring(
-                0,
-                100
-              )}...`
-            );
-          }
-        }
-
-        const result = await response.json();
-        results.push(result);
-
-        // Update toast to confirm this file was uploaded
-        toast({
-          title: "Success",
-          description: `Completed ${index + 1} of ${selectedFiles.length}: ${
-            file.name
-          }`,
-        });
-      }
-
-      // Refresh the image list only after all uploads are complete
-      await fetchImages(activeFilter);
+      // Refresh the image list
+      await fetchImages();
 
       // Clear selected files
       setSelectedFiles([]);
       setUploadDetails([]);
 
       toast({
-        title: "Complete",
-        description: `Successfully uploaded all ${results.length} item(s) in order`,
+        title: "Success",
+        description: `Successfully uploaded ${results.length} record(s)`,
       });
     } catch (error) {
-      console.error("Error uploading data:", error);
+      console.error("Error uploading records:", error);
       toast({
         title: "Error",
-        description: `Failed to upload: ${error.message}`,
+        description:
+          error.response?.data?.message || `Failed to upload: ${error.message}`,
         variant: "destructive",
       });
     } finally {

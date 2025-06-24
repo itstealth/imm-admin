@@ -24,7 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Search, FilterX, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 const BrochureSubmissions = () => {
   const { toast } = useToast();
@@ -74,20 +74,20 @@ const BrochureSubmissions = () => {
   const fetchSubmissions = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.BROCHURE);
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-      const data = await response.json();
-      if (data.success && Array.isArray(data.data)) {
-        setSubmissions(data.data);
+      const response = await api.get(API_ENDPOINTS.BROCHURE);
+      if (response.data.success && Array.isArray(response.data.data)) {
+        setSubmissions(response.data.data);
       } else {
-        console.error("API Error:", data.message || "Invalid data format");
+        console.error(
+          "API Error:",
+          response.data.message || "Invalid data format"
+        );
         setSubmissions([]);
         toast({
           title: "Error",
           description:
-            data.message || "Failed to load submissions. Invalid data format.",
+            response.data.message ||
+            "Failed to load submissions. Invalid data format.",
           variant: "destructive",
         });
       }
@@ -96,7 +96,9 @@ const BrochureSubmissions = () => {
       setSubmissions([]); // Ensure submissions is an array on error
       toast({
         title: "Error",
-        description: "Failed to load submissions. Please try again later.",
+        description:
+          error.response?.data?.message ||
+          "Failed to load submissions. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -128,17 +130,13 @@ const BrochureSubmissions = () => {
 
     setIsLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.BROCHURE, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ ids: selectedIds }),
+      const response = await api.delete(API_ENDPOINTS.BROCHURE, {
+        data: { ids: selectedIds },
       });
 
-      const result = await response.json();
+      const result = response.data;
 
-      if (response.ok && result.success) {
+      if (result.success) {
         toast({
           title: "Success",
           description:
@@ -163,6 +161,7 @@ const BrochureSubmissions = () => {
       toast({
         title: "Error",
         description:
+          err.response?.data?.message ||
           "Failed to connect to the server for deletion. Check console for details.",
         variant: "destructive",
       });

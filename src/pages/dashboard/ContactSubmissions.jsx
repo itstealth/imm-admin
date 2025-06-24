@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Search, FilterX, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 const API_URL = API_ENDPOINTS.CONTACT;
 
@@ -41,11 +41,8 @@ const ContactSubmissions = () => {
   const fetchSubmissions = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-      const data = await response.json();
+      const response = await api.get(API_URL);
+      const data = response.data;
       if (data.success && Array.isArray(data.data)) {
         setSubmissions(data.data);
       } else {
@@ -64,7 +61,9 @@ const ContactSubmissions = () => {
       setSubmissions([]); // Ensure submissions is an array on error
       toast({
         title: "Error",
-        description: "Failed to load submissions. Please try again later.",
+        description:
+          error.response?.data?.message ||
+          "Failed to load submissions. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -95,17 +94,13 @@ const ContactSubmissions = () => {
 
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ ids: selectedIds }),
+      const response = await api.delete(API_URL, {
+        data: { ids: selectedIds },
       });
 
-      const result = await response.json();
+      const result = response.data;
 
-      if (response.ok && result.success) {
+      if (result.success) {
         toast({
           title: "Success",
           description:
@@ -130,6 +125,7 @@ const ContactSubmissions = () => {
       toast({
         title: "Error",
         description:
+          err.response?.data?.message ||
           "Failed to connect to the server for deletion. Check console for details.",
         variant: "destructive",
       });

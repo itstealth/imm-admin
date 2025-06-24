@@ -46,7 +46,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 const Fetch_URL = API_ENDPOINTS.CLUBS;
 const Upload_URL = API_ENDPOINTS.BASE + "/";
@@ -66,10 +66,9 @@ export default function Clubs() {
   // Extract loadClubs function so we can call it after updates
   const loadClubs = async () => {
     try {
-      const response = await fetch(Fetch_URL);
-      const data = await response.json();
-      setClubs(data);
-      setFilteredClubs(data);
+      const response = await api.get(Fetch_URL);
+      setClubs(response.data);
+      setFilteredClubs(response.data);
     } catch (error) {
       console.error("Error loading clubs:", error);
     }
@@ -477,7 +476,7 @@ export default function Clubs() {
                                 typeof preview === "string" &&
                                 !preview.includes("data:") &&
                                 !preview.includes("http")
-                                    ? `${Upload_URL}${preview}`
+                                  ? `${Upload_URL}${preview}`
                                   : preview || "/placeholder.svg"
                               }
                               alt={`Gallery image ${index + 1}`}

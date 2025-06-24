@@ -22,7 +22,7 @@ import {
 import { Upload, X, Edit, ImageIcon, Loader2 } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
 const API_URL = API_ENDPOINTS.BANNER;
@@ -66,14 +66,8 @@ const BannerManager = () => {
   const fetchBanners = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setBanners(data);
+      const response = await api.get(API_URL);
+      setBanners(response.data);
     } catch (error) {
       console.error("Error fetching banners:", error);
       toast({
@@ -131,15 +125,7 @@ const BannerManager = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}?id=${id}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      await response.json();
+      await api.delete(`${API_URL}?id=${id}`);
 
       // Update local state
       setBanners(banners.filter((banner) => banner.id !== id));
@@ -151,7 +137,9 @@ const BannerManager = () => {
       console.error("Error deleting banner:", error);
       toast({
         title: "Error",
-        description: "Failed to delete banner. Please try again.",
+        description:
+          error.response?.data?.message ||
+          "Failed to delete banner. Please try again.",
         variant: "destructive",
       });
     }
@@ -182,17 +170,13 @@ const BannerManager = () => {
         formData.append("file", newImageFile);
       }
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
+      const response = await api.post(API_URL, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update banner");
-      }
-
-      const updatedBanner = await response.json();
+      const updatedBanner = response.data;
       setBanners(
         banners.map((banner) =>
           banner.id === currentBanner.id
@@ -205,7 +189,7 @@ const BannerManager = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.response?.data?.error || "Failed to update banner",
         variant: "destructive",
       });
     } finally {
@@ -251,35 +235,11 @@ const BannerManager = () => {
           uploadDetails[index]?.category || "Uncategorized"
         );
 
-        const response = await fetch(API_URL, {
-          method: "POST",
-          body: formData,
+        return api.post(API_URL, formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
         });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("Error response:", errorText);
-
-          // Try to parse as JSON if possible
-          try {
-            const errorJson = JSON.parse(errorText);
-            throw new Error(
-              errorJson.error ||
-                errorJson.message ||
-                `HTTP error! Status: ${response.status}`
-            );
-          } catch {
-            // If not JSON, throw with the text or status
-            throw new Error(
-              `Upload failed (${response.status}): ${errorText.substring(
-                0,
-                100
-              )}...`
-            );
-          }
-        }
-
-        return await response.json();
       });
 
       const results = await Promise.all(uploadPromises);
@@ -299,7 +259,10 @@ const BannerManager = () => {
       console.error("Error uploading banners:", error);
       toast({
         title: "Error",
-        description: `Failed to upload: ${error.message}`,
+        description:
+          error.response?.data?.error ||
+          error.response?.data?.message ||
+          "Failed to upload banners.",
         variant: "destructive",
       });
     } finally {

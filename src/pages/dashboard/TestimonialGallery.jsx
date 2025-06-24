@@ -26,7 +26,7 @@ import { Upload, X, Edit, ImageIcon, Loader2 } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 const API_URL = API_ENDPOINTS.TESTIMONIALS;
 
@@ -69,20 +69,15 @@ const TestimonialGallery = () => {
   const fetchTestimonials = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setTestimonials(data);
-      setFilteredTestimonials(data);
+      const response = await api.get(API_URL);
+      setTestimonials(response.data);
     } catch (error) {
       console.error("Error fetching testimonials:", error);
       toast({
         title: "Error",
-        description: "Failed to load testimonials. Please try again later.",
+        description:
+          error.response?.data?.message ||
+          "Failed to load testimonials. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -119,23 +114,10 @@ const TestimonialGallery = () => {
     if (!testimonialToDelete) return;
 
     try {
-      const response = await fetch(`${API_URL}?id=${testimonialToDelete}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      await response.json();
-      setTestimonials((prevTestimonials) =>
-        prevTestimonials.filter(
-          (testimonial) => testimonial.id !== testimonialToDelete
-        )
-      );
-      setFilteredTestimonials((prevFiltered) =>
-        prevFiltered.filter(
-          (testimonial) => testimonial.id !== testimonialToDelete
+      await api.delete(`${API_URL}?id=${testimonialToDelete.id}`);
+      setTestimonials(
+        testimonials.filter(
+          (testimonial) => testimonial.id !== testimonialToDelete.id
         )
       );
       toast({
@@ -146,11 +128,12 @@ const TestimonialGallery = () => {
       console.error("Error deleting testimonial:", error);
       toast({
         title: "Error",
-        description: "Failed to delete testimonial. Please try again.",
+        description:
+          error.response?.data?.message ||
+          "Failed to delete testimonial. Please try again.",
         variant: "destructive",
       });
     } finally {
-      setDeleteDialogOpen(false);
       setTestimonialToDelete(null);
     }
   };
@@ -184,17 +167,11 @@ const TestimonialGallery = () => {
         formData.append("file", newImageFile);
       }
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
+      const response = await api.post(API_URL, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update testimonial");
-      }
-
-      const updatedTestimonial = await response.json();
+      const updatedTestimonial = response.data;
       setTestimonials(
         testimonials.map((testimonial) =>
           testimonial.id === currentTestimonial.id
@@ -210,7 +187,8 @@ const TestimonialGallery = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description:
+          error.response?.data?.error || "Failed to update testimonial.",
         variant: "destructive",
       });
     } finally {
@@ -261,37 +239,17 @@ const TestimonialGallery = () => {
         formData.append("testimonial", uploadDetails[index]?.testimonial || "");
         formData.append("link", uploadDetails[index]?.link || "");
 
-        const response = await fetch(API_URL, {
-          method: "POST",
-          body: formData,
+        return api.post(API_URL, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("Error response:", errorText);
-
-          try {
-            const errorJson = JSON.parse(errorText);
-            throw new Error(
-              errorJson.error ||
-                errorJson.message ||
-                `HTTP error! Status: ${response.status}`
-            );
-          } catch {
-            throw new Error(
-              `Upload failed (${response.status}): ${errorText.substring(
-                0,
-                100
-              )}...`
-            );
-          }
-        }
-
-        return await response.json();
       });
 
       const results = await Promise.all(uploadPromises);
+
+      // Refresh the testimonial list
       await fetchTestimonials();
+
+      // Clear selected files
       setSelectedFiles([]);
       setUploadDetails([]);
 
@@ -303,7 +261,8 @@ const TestimonialGallery = () => {
       console.error("Error uploading testimonials:", error);
       toast({
         title: "Error",
-        description: `Failed to upload: ${error.message}`,
+        description:
+          error.response?.data?.message || `Failed to upload: ${error.message}`,
         variant: "destructive",
       });
     } finally {

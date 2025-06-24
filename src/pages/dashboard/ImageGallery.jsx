@@ -22,7 +22,7 @@ import {
 import { Upload, X, Edit, ImageIcon, Loader2 } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
 const API_URL = API_ENDPOINTS.GALLERY;
@@ -88,14 +88,11 @@ const ImageGallery = () => {
       const categoryQuery = allowedCategories
         .map((c) => encodeURIComponent(c))
         .join(",");
-      const response = await fetch(`${API_URL}?category=${categoryQuery}`);
+      const response = await api.get(
+        `${API_ENDPOINTS.GALLERY}?category=${categoryQuery}`
+      );
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setImages(data);
+      setImages(response.data);
     } catch (error) {
       console.error("Error fetching images:", error);
       toast({
@@ -154,15 +151,7 @@ const ImageGallery = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}?id=${id}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      await response.json();
+      await api.delete(API_ENDPOINTS.GALLERY, { params: { id } });
 
       // Update local state
       setImages(images.filter((image) => image.id !== id));
@@ -174,7 +163,9 @@ const ImageGallery = () => {
       console.error("Error deleting image:", error);
       toast({
         title: "Error",
-        description: "Failed to delete image. Please try again.",
+        description:
+          error.response?.data?.message ||
+          "Failed to delete image. Please try again.",
         variant: "destructive",
       });
     }
@@ -207,20 +198,14 @@ const ImageGallery = () => {
         formData.append("file", newImageFile);
       }
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
+      const response = await api.post(API_ENDPOINTS.GALLERY, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update image");
-      }
-
-      const updatedImage = await response.json();
+      const updatedImage = response.data;
       setImages(
         images.map((image) =>
-          image.id === currentImage.id ? { ...image, ...updatedImage } : image
+          image.id === currentImage.id ? { ...updatedImage, ...image } : image
         )
       );
       toast({ title: "Success", description: "Image updated successfully" });
@@ -228,7 +213,7 @@ const ImageGallery = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.response?.data?.error || "Failed to update image",
         variant: "destructive",
       });
     } finally {
@@ -275,35 +260,9 @@ const ImageGallery = () => {
         );
         formData.append("description", uploadDetails[index]?.description || "");
 
-        const response = await fetch(API_URL, {
-          method: "POST",
-          body: formData,
+        return api.post(API_ENDPOINTS.GALLERY, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("Error response:", errorText);
-
-          // Try to parse as JSON if possible
-          try {
-            const errorJson = JSON.parse(errorText);
-            throw new Error(
-              errorJson.error ||
-                errorJson.message ||
-                `HTTP error! Status: ${response.status}`
-            );
-          } catch {
-            // If not JSON, throw with the text or status
-            throw new Error(
-              `Upload failed (${response.status}): ${errorText.substring(
-                0,
-                100
-              )}...`
-            );
-          }
-        }
-
-        return await response.json();
       });
 
       const results = await Promise.all(uploadPromises);
@@ -317,13 +276,18 @@ const ImageGallery = () => {
 
       toast({
         title: "Success",
-        description: `Successfully uploaded ${results.length} image(s)`,
+        description: `Successfully uploaded ${
+          results.length
+        } image(s). Response: ${results.map((r) => r.data.message).join(", ")}`,
       });
     } catch (error) {
       console.error("Error uploading images:", error);
       toast({
         title: "Error",
-        description: `Failed to upload: ${error.message}`,
+        description:
+          error.response?.data?.error ||
+          error.response?.data?.message ||
+          `Failed to upload some images.`,
         variant: "destructive",
       });
     } finally {

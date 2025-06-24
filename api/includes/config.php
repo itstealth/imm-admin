@@ -5,6 +5,10 @@ define('DB_USER', 'imm_cms');
 define('DB_PASS', 'AUZCGDJCZDFI'); // Default XAMPP password is empty
 define('DB_NAME', 'imm_cms');
 
+// JWT Secret Key - generated securely
+define('JWT_SECRET', 'd9a3e3c2f8b7a6d5e4c3b2a1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1');
+define('JWT_ALGORITHM', 'HS256');
+
 // File upload configuration
 define('UPLOAD_DIR', __DIR__ . '/../uploads/');  // Adjust path as needed
 

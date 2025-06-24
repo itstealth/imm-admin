@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { User, Phone, Mail, MapPin } from "lucide-react";
 import pgdm from "../../assets/pdfs/PGDM Brochure 2025-2027.pdf";
+import { API_ENDPOINTS } from "@/lib/api";
 
 export default function BrochureForm() {
   const [formData, setFormData] = useState({
@@ -37,17 +38,14 @@ export default function BrochureForm() {
     setSubmitMessage(null);
 
     try {
-      const response = await fetch(
-        "https://www.stealthlearn.in/imm-admin/api/indexBrochure.php",
-        {
-          // TODO: Replace with your actual API URL
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        }
-      );
+      const response = await fetch(API_ENDPOINTS.BROCHURE, {
+        // TODO: Replace with your actual API URL
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
 
       const result = await response.json();
 

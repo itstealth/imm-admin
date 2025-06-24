@@ -39,7 +39,7 @@ import {
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 const API_URL = API_ENDPOINTS.CAREER;
 
@@ -73,14 +73,14 @@ export default function CareerManager() {
 
   const loadJobs = async () => {
     try {
-      const response = await fetch(API_URL);
-      const data = await response.json();
-      setJobs(Array.isArray(data) ? data : []);
+      const response = await api.get(API_URL);
+      setJobs(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.error("Error loading jobs:", error);
       toast({
         title: "Error",
-        description: "Failed to load job listings.",
+        description:
+          error.response?.data?.message || "Failed to load job listings.",
         variant: "destructive",
       });
     }
@@ -124,13 +124,7 @@ export default function CareerManager() {
     };
 
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newJob),
-      });
-
-      if (!response.ok) throw new Error("Server responded with an error");
+      await api.post(API_URL, newJob);
       await loadJobs();
       toast({ title: "Success", description: "Job listing created." });
       e.target.reset();
@@ -139,7 +133,8 @@ export default function CareerManager() {
       console.error("Error creating job:", error);
       toast({
         title: "Error",
-        description: "Failed to create job listing.",
+        description:
+          error.response?.data?.message || "Failed to create job listing.",
         variant: "destructive",
       });
     } finally {
@@ -176,14 +171,7 @@ export default function CareerManager() {
     };
 
     try {
-      const response = await fetch(API_URL, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedJob),
-      });
-
-      if (!response.ok) throw new Error("Failed to update");
-
+      await api.put(API_URL, updatedJob);
       await loadJobs();
       toast({ title: "Success", description: "Job listing updated." });
       setIsEditDialogOpen(false);
@@ -192,7 +180,8 @@ export default function CareerManager() {
       console.error("Error updating job:", error);
       toast({
         title: "Error",
-        description: "Failed to update job listing.",
+        description:
+          error.response?.data?.message || "Failed to update job listing.",
         variant: "destructive",
       });
     } finally {
@@ -208,17 +197,15 @@ export default function CareerManager() {
   const handleDelete = async () => {
     if (jobToDelete === null) return;
     try {
-      const response = await fetch(`${API_URL}?id=${jobToDelete}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) throw new Error("Failed to delete");
+      await api.delete(`${API_URL}?id=${jobToDelete}`);
       await loadJobs();
       toast({ title: "Success", description: "Job listing deleted." });
     } catch (error) {
       console.error("Error deleting job:", error);
       toast({
         title: "Error",
-        description: "Failed to delete job listing.",
+        description:
+          error.response?.data?.message || "Failed to delete job listing.",
         variant: "destructive",
       });
     } finally {
@@ -238,12 +225,7 @@ export default function CareerManager() {
     };
 
     try {
-      const response = await fetch(API_URL, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedJob),
-      });
-      if (!response.ok) throw new Error("Failed to toggle status");
+      await api.put(API_URL, updatedJob);
       await loadJobs();
       toast({
         title: "Success",

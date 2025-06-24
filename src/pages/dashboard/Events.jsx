@@ -50,7 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 const Fetch_URL = API_ENDPOINTS.EVENTS;
 const Upload_URL = API_ENDPOINTS.BASE + "/";
@@ -238,8 +238,8 @@ export default function Events() {
   useEffect(() => {
     const fetchEventCounts = async () => {
       try {
-        const response = await fetch(Fetch_URL);
-        const allEvents = await response.json();
+        const response = await api.get(Fetch_URL);
+        const allEvents = response.data;
         setTotalEvents(allEvents.length);
 
         // Calculate per-category counts
@@ -272,11 +272,10 @@ export default function Events() {
         params.append("categories", filterCategory);
       if (filterDate) params.append("date", filterDate);
 
-      const response = await fetch(
+      const response = await api.get(
         `${API_ENDPOINTS.EVENTS}&${params.toString()}`
       );
-      const data = await response.json();
-      setEvents(data);
+      setEvents(response.data);
     } catch (error) {
       console.error("Error loading events:", error);
     }

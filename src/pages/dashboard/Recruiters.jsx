@@ -33,7 +33,7 @@ import {
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
 const API_URL = API_ENDPOINTS.RECRUITERS;
@@ -79,19 +79,15 @@ const Recruiters = () => {
   const fetchRecruiters = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setRecruiters(data);
+      const response = await api.get(API_URL);
+      setRecruiters(response.data);
     } catch (error) {
       console.error("Error fetching recruiters:", error);
       toast({
         title: "Error",
-        description: "Failed to load recruiters. Please try again later.",
+        description:
+          error.response?.data?.message ||
+          "Failed to load recruiters. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -145,15 +141,7 @@ const Recruiters = () => {
     }
 
     try {
-      const response = await fetch(`${API_URL}?id=${id}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      await response.json();
+      await api.delete(`${API_URL}?id=${id}`);
 
       // Update local state
       setRecruiters(recruiters.filter((recruiter) => recruiter.id !== id));
@@ -165,7 +153,9 @@ const Recruiters = () => {
       console.error("Error deleting recruiter:", error);
       toast({
         title: "Error",
-        description: "Failed to delete recruiter. Please try again.",
+        description:
+          error.response?.data?.message ||
+          "Failed to delete recruiter. Please try again.",
         variant: "destructive",
       });
     }
@@ -198,17 +188,13 @@ const Recruiters = () => {
         formData.append("file", newImageFile);
       }
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
+      const response = await api.post(API_URL, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update recruiter");
-      }
-
-      const updatedRecruiter = await response.json();
+      const updatedRecruiter = response.data;
       setRecruiters(
         recruiters.map((recruiter) =>
           recruiter.id === currentRecruiter.id
@@ -224,7 +210,8 @@ const Recruiters = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description:
+          error.response?.data?.error || "Failed to update recruiter.",
         variant: "destructive",
       });
     } finally {

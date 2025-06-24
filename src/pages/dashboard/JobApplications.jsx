@@ -15,7 +15,8 @@ import {
 import { Search, Trash2, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
-import { API_ENDPOINTS } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
+import { format } from "date-fns";
 
 const API_URL = API_ENDPOINTS.JOB_APPLICATIONS;
 const BASE_URL = API_ENDPOINTS.UPLOADS;
@@ -35,14 +36,15 @@ const JobApplications = () => {
   const fetchApplications = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_URL);
-      const data = await response.json();
-      setApplications(Array.isArray(data) ? data : []);
+      const response = await api.get(API_URL);
+      setApplications(response.data);
     } catch (error) {
-      console.error("Error fetching applications:", error);
+      console.error("Error fetching job applications:", error);
       toast({
         title: "Error",
-        description: "Failed to load applications.",
+        description:
+          error.response?.data?.message ||
+          "Failed to load job applications. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -54,12 +56,10 @@ const JobApplications = () => {
     if (!window.confirm("Are you sure you want to delete this application?")) {
       return;
     }
+
     try {
-      const response = await fetch(`${API_URL}?id=${id}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) throw new Error("Failed to delete");
-      await fetchApplications();
+      await api.delete(`${API_URL}?id=${id}`);
+      setApplications(applications.filter((app) => app.id !== id));
       toast({
         title: "Success",
         description: "Application deleted successfully.",
@@ -68,7 +68,9 @@ const JobApplications = () => {
       console.error("Error deleting application:", error);
       toast({
         title: "Error",
-        description: "Failed to delete application.",
+        description:
+          error.response?.data?.message ||
+          "Failed to delete application. Please try again.",
         variant: "destructive",
       });
     }
@@ -136,7 +138,7 @@ const JobApplications = () => {
                         </TableCell>
                         <TableCell>{app.job_title}</TableCell>
                         <TableCell>
-                          {new Date(app.submission_date).toLocaleDateString()}
+                          {format(new Date(app.submission_date), "MMM d, yyyy")}
                         </TableCell>
                         <TableCell className="max-w-xs truncate">
                           {app.message}
