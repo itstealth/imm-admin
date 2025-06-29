@@ -19,7 +19,6 @@ import api, { API_ENDPOINTS } from "@/lib/api";
 import { format } from "date-fns";
 
 const API_URL = API_ENDPOINTS.JOB_APPLICATIONS;
-const BASE_URL = API_ENDPOINTS.UPLOADS;
 
 const JobApplications = () => {
   const { toast } = useToast();
@@ -145,7 +144,7 @@ const JobApplications = () => {
                         </TableCell>
                         <TableCell className="flex gap-2">
                           <a
-                            href={`${BASE_URL}${app.resume_path}`}
+                            href={`${API_ENDPOINTS.BASE}/api/${app.resume_path}`}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
