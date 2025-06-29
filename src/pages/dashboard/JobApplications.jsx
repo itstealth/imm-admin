@@ -144,7 +144,7 @@ const JobApplications = () => {
                         </TableCell>
                         <TableCell className="flex gap-2">
                           <a
-                            href={`${API_ENDPOINTS.BASE}/api/${app.resume_path}`}
+                            href={`${API_ENDPOINTS.BASE}/${app.resume_path}`}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
