@@ -4,21 +4,12 @@ require_once 'includes/database.php';
 require_once 'includes/recruitandpartner.php';
 require_once __DIR__ . '/middleware/auth.php';
 
-// Initialize the database connection
-$database = new Database();
-$db = $database->getConnection();
-$recruitAndPartner = new RecruitAndPartner($db);
-
-if ($_SERVER['REQUEST_METHOD'] === 'GET' || $_SERVER['REQUEST_METHOD'] === 'DELETE') {
-    validate_token();
-}
-
 // Set response headers
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-header("Access-Control-Allow-Methods: POST, GET, OPTIONS");
-header("Access-Control-Max-Age: 3600");
-header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
+header('Access-Control-Allow-Origin: *');
+header('Content-Type: application/json; charset=UTF-8');
+header('Access-Control-Allow-Methods: POST, GET, DELETE, OPTIONS');
+header('Access-Control-Max-Age: 3600');
+header('Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With');
 
 // Handle preflight OPTIONS request
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -26,69 +17,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-// For GET requests - list submissions (for admin use)
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $result = $recruitAndPartner->read();
-    echo json_encode($result);
+// Initialize the database connection and model
+$database = new Database();
+$db = $database->getConnection();
+$recruitAndPartner = new RecruitAndPartner($db);
+
+$method = $_SERVER['REQUEST_METHOD'];
+
+// Secure admin-only endpoints
+if ($method === 'GET' || $method === 'DELETE') {
+    validate_token();
 }
 
-// For POST requests - create new submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Get posted data
-    $data = json_decode(file_get_contents("php://input"), true);
-    
-    if (!$data) {
-        // If no JSON data received, check for form POST data
-        $data = $_POST;
-    }
-    
-    // Validate required fields
-    if (
-        empty($data['fullName']) || 
-        empty($data['email']) || 
-        empty($data['connectionType'])
-    ) {
-        http_response_code(400);
-        echo json_encode([
-            "status" => "error",
-            "message" => "Missing required fields (fullName, email, connectionType)"
-        ]);
-        exit;
-    }
-    
-    // Process submission
-    $result = $recruitAndPartner->create($data);
-    
-    if ($result['status'] === 'success') {
-        http_response_code(201);
-    } else {
-        http_response_code(500);
-    }
-    
-    echo json_encode($result);
-}
+switch ($method) {
+    case 'GET':
+        $result = $recruitAndPartner->read();
+        // Standardize the output to always have `success` and `data` or `message`
+        if (!empty($result['data'])) {
+            echo json_encode(['success' => true, 'data' => $result['data']]);
+        } else {
+            echo json_encode(['success' => false, 'message' => 'No submissions found.', 'data' => []]);
+        }
+        break;
 
-// For DELETE requests - delete submissions
-if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
-    $data = json_decode(file_get_contents("php://input"), true);
-    
-    if (empty($data['ids']) || !is_array($data['ids'])) {
-        http_response_code(400);
-        echo json_encode([
-            "status" => "error",
-            "message" => "Invalid or missing 'ids' parameter."
-        ]);
-        exit;
-    }
-    
-    $result = $recruitAndPartner->delete($data['ids']);
-    
-    if ($result['status'] === 'success') {
-        http_response_code(200);
-    } else {
-        http_response_code(500);
-    }
-    
-    echo json_encode($result);
+    case 'POST':
+        $data = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+
+        if (empty($data['fullName']) || empty($data['email']) || empty($data['connectionType'])) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Missing required fields (fullName, email, connectionType)']);
+            exit;
+        }
+
+        $result = $recruitAndPartner->create($data);
+
+        if ($result['status'] === 'success') {
+            http_response_code(201);
+            echo json_encode(['success' => true, 'message' => $result['message']]);
+        } else {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => $result['message']]);
+        }
+        break;
+
+    case 'DELETE':
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        if (empty($data['ids']) || !is_array($data['ids'])) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => "Invalid or missing 'ids' parameter for deletion."]);
+            exit;
+        }
+
+        $result = $recruitAndPartner->delete($data['ids']);
+
+        if ($result['status'] === 'success') {
+            http_response_code(200);
+            echo json_encode(['success' => true, 'message' => $result['message']]);
+        } else {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => $result['message']]);
+        }
+        break;
 }
 ?> 
