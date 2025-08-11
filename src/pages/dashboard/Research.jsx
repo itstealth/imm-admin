@@ -25,7 +25,7 @@ import { toast } from "@/hooks/use-toast";
 import api, { API_ENDPOINTS } from "@/lib/api";
 
 // API URL (update this to match your local environment)
-const API_URL = API_ENDPOINTS.BASE + "/research.php";
+const API_URL = API_ENDPOINTS.GALLERY;
 
 const Research = () => {
   const { setCurrentBreadcrumb } = useBreadcrumb();

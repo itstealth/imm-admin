@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,10 +14,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, FilterX, Trash2 } from "lucide-react";
+import { Search, FilterX, Trash2, Eye, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import api, { API_ENDPOINTS } from "@/lib/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import * as XLSX from "xlsx";
 
 const API_URL = API_ENDPOINTS.CONTACT;
 
@@ -32,13 +40,10 @@ const ContactSubmissions = () => {
     endDate: "",
   });
   const [rowSelection, setRowSelection] = useState({});
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedSubmission, setSelectedSubmission] = useState(null);
 
-  useEffect(() => {
-    setCurrentBreadcrumb("Contact Submissions");
-    fetchSubmissions();
-  }, [setCurrentBreadcrumb]);
-
-  const fetchSubmissions = async () => {
+  const fetchSubmissions = useCallback(async () => {
     setIsLoading(true);
     try {
       const response = await api.get(API_URL);
@@ -69,7 +74,12 @@ const ContactSubmissions = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    setCurrentBreadcrumb("Contact Submissions");
+    fetchSubmissions();
+  }, [setCurrentBreadcrumb, fetchSubmissions]);
 
   const handleDeleteSelected = async () => {
     const selectedIds = Object.keys(rowSelection).filter(
@@ -186,6 +196,70 @@ const ContactSubmissions = () => {
     });
   }, [submissions, filters]);
 
+  // Only date-based filter (ignores search) for export use case
+  const dateFilteredSubmissions = useMemo(() => {
+    if (!Array.isArray(submissions)) return [];
+    return submissions.filter((submission) => {
+      if (!filters.startDate && !filters.endDate) return true;
+      if (!submission.submission_date) return false;
+      const submissionDate = new Date(submission.submission_date);
+      if (filters.startDate && submissionDate < new Date(filters.startDate)) {
+        return false;
+      }
+      if (filters.endDate) {
+        const endDate = new Date(filters.endDate);
+        endDate.setHours(23, 59, 59, 999);
+        if (submissionDate > endDate) return false;
+      }
+      return true;
+    });
+  }, [submissions, filters.startDate, filters.endDate]);
+
+  const formatDate = (dateLike) => {
+    if (!dateLike) return "";
+    const d = new Date(dateLike);
+    if (Number.isNaN(d.getTime())) return String(dateLike);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${dd}`;
+  };
+
+  const handleDownloadSheet = () => {
+    // Prepare rows for Excel
+    const rows = dateFilteredSubmissions.map((s) => ({
+      ID: s.id ?? "",
+      Name: s.name ?? "",
+      Email: s.email ?? "",
+      Phone: s.phone ?? "",
+      Message: (s.message ?? "").toString().replace(/\r?\n/g, " "),
+      Date: s.submission_date ? formatDate(s.submission_date) : "",
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(rows, {
+      header: ["ID", "Name", "Email", "Phone", "Message", "Date"],
+      skipHeader: false,
+    });
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Contacts");
+
+    const wbout = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    const blob = new Blob([wbout], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const rangeLabel = `${filters.startDate || "all"}_to_${
+      filters.endDate || "all"
+    }`;
+    a.href = url;
+    a.download = `contact_submissions_${rangeLabel}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="p-4">
       <Card className="rounded-md">
@@ -231,6 +305,13 @@ const ContactSubmissions = () => {
             </div>
             <Button onClick={resetFilters} variant="outline" className="h-10">
               <FilterX className="mr-2 h-4 w-4" /> Reset
+            </Button>
+            <Button
+              onClick={handleDownloadSheet}
+              variant="secondary"
+              className="h-10"
+            >
+              <Download className="mr-2 h-4 w-4" /> Download Sheet
             </Button>
             {Object.keys(rowSelection).filter((key) => rowSelection[key])
               .length > 0 && (
@@ -291,6 +372,7 @@ const ContactSubmissions = () => {
                     <TableHead>Phone</TableHead>
                     <TableHead>Message</TableHead>
                     <TableHead>Date</TableHead>
+                    <TableHead className="w-[110px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -330,6 +412,18 @@ const ContactSubmissions = () => {
                               ).toLocaleDateString()
                             : "N/A"}
                         </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedSubmission(submission);
+                              setIsDialogOpen(true);
+                            }}
+                          >
+                            <Eye className="mr-2 h-4 w-4" /> View
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))
                   ) : (
@@ -348,6 +442,58 @@ const ContactSubmissions = () => {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Contact Details</DialogTitle>
+            <DialogDescription>
+              Full details of the selected submission.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedSubmission ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs text-muted-foreground">Name</div>
+                <div className="font-medium">
+                  {selectedSubmission.name || "-"}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Email</div>
+                <div className="font-medium">
+                  {selectedSubmission.email || "-"}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Phone</div>
+                <div className="font-medium">
+                  {selectedSubmission.phone || "-"}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Date</div>
+                <div className="font-medium">
+                  {selectedSubmission.submission_date
+                    ? new Date(
+                        selectedSubmission.submission_date
+                      ).toLocaleString()
+                    : "-"}
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-xs text-muted-foreground">Message</div>
+                <div className="font-medium whitespace-pre-wrap break-words">
+                  {selectedSubmission.message || "-"}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-muted-foreground">No submission selected.</div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

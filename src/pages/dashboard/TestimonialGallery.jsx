@@ -33,7 +33,6 @@ const API_URL = API_ENDPOINTS.TESTIMONIALS;
 const TestimonialGallery = () => {
   const { setCurrentBreadcrumb } = useBreadcrumb();
   const [testimonials, setTestimonials] = useState([]);
-  const [filteredTestimonials, setFilteredTestimonials] = useState([]);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [currentTestimonial, setCurrentTestimonial] = useState(null);
   const fileInputRef = useRef(null);
@@ -114,10 +113,10 @@ const TestimonialGallery = () => {
     if (!testimonialToDelete) return;
 
     try {
-      await api.delete(`${API_URL}?id=${testimonialToDelete.id}`);
+      await api.delete(`${API_URL}?id=${testimonialToDelete}`);
       setTestimonials(
         testimonials.filter(
-          (testimonial) => testimonial.id !== testimonialToDelete.id
+          (testimonial) => testimonial.id !== testimonialToDelete
         )
       );
       toast({
@@ -332,8 +331,8 @@ const TestimonialGallery = () => {
         <div className="text-sm text-gray-500">
           {!isLoading && (
             <>
-              Showing {filteredTestimonials.filter(filterTestimonials).length}{" "}
-              of {testimonials.length} testimonials
+              Showing {testimonials.filter(filterTestimonials).length} of{" "}
+              {testimonials.length} testimonials
             </>
           )}
         </div>
@@ -551,52 +550,48 @@ const TestimonialGallery = () => {
         <div className="flex justify-center items-center py-12">
           <Loader2 className="w-10 h-10 animate-spin text-gray-400" />
         </div>
-      ) : filteredTestimonials.length > 0 ? (
+      ) : testimonials.filter(filterTestimonials).length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {filteredTestimonials
-            .filter(filterTestimonials)
-            .map((testimonial) => (
-              <Card key={testimonial.id} className="overflow-hidden group">
-                <div className="relative aspect-square">
-                  <img
-                    src={testimonial.url || "/placeholder.svg"}
-                    alt={testimonial.name}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full bg-white text-gray-700 mr-2 hover:bg-gray-200"
-                      onClick={() => openEditDialog(testimonial)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full bg-white text-gray-700 hover:bg-gray-200"
-                      onClick={() => handleDelete(testimonial.id)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
+          {testimonials.filter(filterTestimonials).map((testimonial) => (
+            <Card key={testimonial.id} className="overflow-hidden group">
+              <div className="relative aspect-square">
+                <img
+                  src={testimonial.url || "/placeholder.svg"}
+                  alt={testimonial.name}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full bg-white text-gray-700 mr-2 hover:bg-gray-200"
+                    onClick={() => openEditDialog(testimonial)}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full bg-white text-gray-700 hover:bg-gray-200"
+                    onClick={() => handleDelete(testimonial.id)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
-                <CardContent className="p-3">
-                  <h3 className="font-medium text-sm truncate">
-                    {testimonial.name}
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    {testimonial.position}
+              </div>
+              <CardContent className="p-3">
+                <h3 className="font-medium text-sm truncate">
+                  {testimonial.name}
+                </h3>
+                <p className="text-xs text-gray-500">{testimonial.position}</p>
+                {testimonial.testimonial && (
+                  <p className="text-xs text-gray-500 mt-1 truncate">
+                    {testimonial.testimonial}
                   </p>
-                  {testimonial.testimonial && (
-                    <p className="text-xs text-gray-500 mt-1 truncate">
-                      {testimonial.testimonial}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+                )}
+              </CardContent>
+            </Card>
+          ))}
         </div>
       ) : testimonials.length > 0 ? (
         <div className="text-center py-8">

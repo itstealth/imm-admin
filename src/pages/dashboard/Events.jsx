@@ -66,6 +66,7 @@ export default function Events() {
     "Industry Lectures",
     "Industry Visits",
     "Corporate Connect",
+    "Alumni Mentorship Program",
   ];
 
   const [events, setEvents] = useState([]);
