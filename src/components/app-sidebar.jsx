@@ -20,6 +20,7 @@ import {
   UserRound,
   Mail,
   Handshake,
+  Home,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -38,6 +39,7 @@ import {
 // Define role-based access for menu items
 const navMainRoles = {
   admin: [
+    "Dashboard",
     "Gallery",
     "Research",
     "Faculty",
@@ -80,6 +82,11 @@ const navMainRoles = {
 
 const allNavMain = [
   // All your nav items here...
+  {
+    title: "Dashboard",
+    url: "/",
+    icon: Home,
+  },
   {
     title: "Gallery",
     url: "/gallery",

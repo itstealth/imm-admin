@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
 import api, { API_ENDPOINTS } from "@/lib/api";
 import {
@@ -56,138 +63,177 @@ export default function Overview() {
     jobApplications: 0,
     recruitAndPartner: 0,
   });
+  const [breakdowns, setBreakdowns] = useState({
+    gallery: {},
+    research: {},
+    faculty: {},
+    placements: {},
+    award: {},
+    recruiters: {},
+    edutour: {},
+    banner: {},
+    testimonials: {},
+    events: {},
+    clubs: {},
+  });
 
   useEffect(() => {
     setCurrentBreadcrumb("Dashboard");
   }, [setCurrentBreadcrumb]);
 
-  useEffect(() => {
-    const load = async () => {
-      setIsLoading(true);
-      try {
-        // Build requests in parallel
-        const allowedGalleryCategories = [
-          "Uncategorized",
-          "Campus",
-          "Faculty",
-          "Student",
-          "Sports",
-          "Events",
-          "Library",
-          "Canteen",
-          "Infrastructure",
-          "Classroom",
-          "Auditorium",
-          "Activities",
-          "Festivals",
-          "Celebrations",
-          "Other",
-        ]
-          .map(encodeURIComponent)
-          .join(",");
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      // Build requests in parallel
+      const allowedGalleryCategories = [
+        "Uncategorized",
+        "Campus",
+        "Faculty",
+        "Student",
+        "Sports",
+        "Events",
+        "Library",
+        "Canteen",
+        "Infrastructure",
+        "Classroom",
+        "Auditorium",
+        "Activities",
+        "Festivals",
+        "Celebrations",
+        "Other",
+      ]
+        .map(encodeURIComponent)
+        .join(",");
 
-        const researchCategories = [
-          "Uncategorized Research",
-          "International",
-          "National",
-        ]
-          .map(encodeURIComponent)
-          .join(",");
+      const researchCategories = [
+        "Uncategorized Research",
+        "International",
+        "National",
+      ]
+        .map(encodeURIComponent)
+        .join(",");
 
-        const [
-          galleryRes,
-          researchRes,
-          facultyRes,
-          placementsRes,
-          awardRes,
-          recruitersRes,
-          edutourRes,
-          bannerRes,
-          testimonialsRes,
-          eventsRes,
-          clubsRes,
-          brochureRes,
-          contactRes,
-          jobsRes,
-          jobAppsRes,
-          recruitAndPartnerRes,
-        ] = await Promise.all([
-          api.get(
-            `${API_ENDPOINTS.GALLERY}?category=${allowedGalleryCategories}`
-          ),
-          api.get(`${API_ENDPOINTS.GALLERY}?category=${researchCategories}`),
-          api.get(API_ENDPOINTS.FACULTY),
-          api.get(API_ENDPOINTS.PLACEMENT),
-          api.get(`${API_ENDPOINTS.GALLERY}`, {
-            params: { category: encodeURIComponent("Award") },
-          }),
-          api.get(API_ENDPOINTS.RECRUITERS),
-          api.get(API_ENDPOINTS.EDUTOUR),
-          api.get(API_ENDPOINTS.BANNER),
-          api.get(API_ENDPOINTS.TESTIMONIALS),
-          api.get(API_ENDPOINTS.EVENTS),
-          api.get(API_ENDPOINTS.CLUBS),
-          api.get(API_ENDPOINTS.BROCHURE),
-          api.get(API_ENDPOINTS.CONTACT),
-          api.get(API_ENDPOINTS.CAREER),
-          api.get(API_ENDPOINTS.JOB_APPLICATIONS),
-          api.get(API_ENDPOINTS.RECRUIT_AND_PARTNER),
-        ]);
+      const [
+        galleryRes,
+        researchRes,
+        facultyRes,
+        placementsRes,
+        awardRes,
+        recruitersRes,
+        edutourRes,
+        bannerRes,
+        testimonialsRes,
+        eventsRes,
+        clubsRes,
+        brochureRes,
+        contactRes,
+        jobsRes,
+        jobAppsRes,
+        recruitAndPartnerRes,
+      ] = await Promise.all([
+        api.get(
+          `${API_ENDPOINTS.GALLERY}?category=${allowedGalleryCategories}`
+        ),
+        api.get(`${API_ENDPOINTS.GALLERY}?category=${researchCategories}`),
+        api.get(API_ENDPOINTS.FACULTY),
+        api.get(API_ENDPOINTS.PLACEMENT),
+        api.get(`${API_ENDPOINTS.GALLERY}`, {
+          params: { category: encodeURIComponent("Award") },
+        }),
+        api.get(API_ENDPOINTS.RECRUITERS),
+        api.get(API_ENDPOINTS.EDUTOUR),
+        api.get(API_ENDPOINTS.BANNER),
+        api.get(API_ENDPOINTS.TESTIMONIALS),
+        api.get(API_ENDPOINTS.EVENTS),
+        api.get(API_ENDPOINTS.CLUBS),
+        api.get(API_ENDPOINTS.BROCHURE),
+        api.get(API_ENDPOINTS.CONTACT),
+        api.get(API_ENDPOINTS.CAREER),
+        api.get(API_ENDPOINTS.JOB_APPLICATIONS),
+        api.get(API_ENDPOINTS.RECRUIT_AND_PARTNER),
+      ]);
 
-        const brochureData = Array.isArray(brochureRes.data?.data)
-          ? brochureRes.data.data
-          : Array.isArray(brochureRes.data)
-          ? brochureRes.data
-          : [];
-        const contactData = Array.isArray(contactRes.data?.data)
-          ? contactRes.data.data
-          : Array.isArray(contactRes.data)
-          ? contactRes.data
-          : [];
+      const brochureData = Array.isArray(brochureRes.data?.data)
+        ? brochureRes.data.data
+        : Array.isArray(brochureRes.data)
+        ? brochureRes.data
+        : [];
+      const contactData = Array.isArray(contactRes.data?.data)
+        ? contactRes.data.data
+        : Array.isArray(contactRes.data)
+        ? contactRes.data
+        : [];
 
-        setStats({
-          gallery: Array.isArray(galleryRes.data) ? galleryRes.data.length : 0,
-          research: Array.isArray(researchRes.data)
-            ? researchRes.data.length
-            : 0,
-          faculty: Array.isArray(facultyRes.data) ? facultyRes.data.length : 0,
-          placements: Array.isArray(placementsRes.data)
-            ? placementsRes.data.length
-            : 0,
-          award: Array.isArray(awardRes.data) ? awardRes.data.length : 0,
-          recruiters: Array.isArray(recruitersRes.data)
-            ? recruitersRes.data.length
-            : 0,
-          edutour: Array.isArray(edutourRes.data) ? edutourRes.data.length : 0,
-          banner: Array.isArray(bannerRes.data) ? bannerRes.data.length : 0,
-          testimonials: Array.isArray(testimonialsRes.data)
-            ? testimonialsRes.data.length
-            : 0,
-          events: Array.isArray(eventsRes.data) ? eventsRes.data.length : 0,
-          clubs: Array.isArray(clubsRes.data) ? clubsRes.data.length : 0,
-          brochureSubmissions: brochureData.length,
-          contactSubmissions: contactData.length,
-          jobs: Array.isArray(jobsRes.data) ? jobsRes.data.length : 0,
-          jobApplications: Array.isArray(jobAppsRes.data)
-            ? jobAppsRes.data.length
-            : 0,
-          recruitAndPartner: Array.isArray(recruitAndPartnerRes.data?.data)
-            ? recruitAndPartnerRes.data.data.length
-            : Array.isArray(recruitAndPartnerRes.data)
-            ? recruitAndPartnerRes.data.length
-            : 0,
-        });
-        setLastUpdatedAt(new Date());
-      } catch (err) {
-        // Fail silently; cards will show 0s. You can enhance with toasts if desired.
-        setLastUpdatedAt(new Date());
-      } finally {
-        setIsLoading(false);
-      }
-    };
+      const nextStats = {
+        gallery: Array.isArray(galleryRes.data) ? galleryRes.data.length : 0,
+        research: Array.isArray(researchRes.data) ? researchRes.data.length : 0,
+        faculty: Array.isArray(facultyRes.data) ? facultyRes.data.length : 0,
+        placements: Array.isArray(placementsRes.data)
+          ? placementsRes.data.length
+          : 0,
+        award: Array.isArray(awardRes.data) ? awardRes.data.length : 0,
+        recruiters: Array.isArray(recruitersRes.data)
+          ? recruitersRes.data.length
+          : 0,
+        edutour: Array.isArray(edutourRes.data) ? edutourRes.data.length : 0,
+        banner: Array.isArray(bannerRes.data) ? bannerRes.data.length : 0,
+        testimonials: Array.isArray(testimonialsRes.data)
+          ? testimonialsRes.data.length
+          : 0,
+        events: Array.isArray(eventsRes.data) ? eventsRes.data.length : 0,
+        clubs: Array.isArray(clubsRes.data) ? clubsRes.data.length : 0,
+        brochureSubmissions: brochureData.length,
+        contactSubmissions: contactData.length,
+        jobs: Array.isArray(jobsRes.data) ? jobsRes.data.length : 0,
+        jobApplications: Array.isArray(jobAppsRes.data)
+          ? jobAppsRes.data.length
+          : 0,
+        recruitAndPartner: Array.isArray(recruitAndPartnerRes.data?.data)
+          ? recruitAndPartnerRes.data.data.length
+          : Array.isArray(recruitAndPartnerRes.data)
+          ? recruitAndPartnerRes.data.length
+          : 0,
+      };
 
-    load();
+      // Helper to count by key
+      const countBy = (arr, key = "category") => {
+        if (!Array.isArray(arr)) return {};
+        return arr.reduce((acc, item) => {
+          const k = (item?.[key] || "Uncategorized").toString();
+          acc[k] = (acc[k] || 0) + 1;
+          return acc;
+        }, {});
+      };
+
+      const nextBreakdowns = {
+        gallery: countBy(galleryRes.data, "category"),
+        research: countBy(researchRes.data, "category"),
+        faculty: countBy(facultyRes.data, "category"),
+        placements: countBy(placementsRes.data, "category"),
+        award: countBy(awardRes.data, "category"),
+        recruiters: countBy(recruitersRes.data, "category"),
+        edutour: countBy(edutourRes.data, "category"),
+        banner: countBy(bannerRes.data, "category"),
+        // testimonials do not have categories; leave empty
+        testimonials: {},
+        events: countBy(eventsRes.data, "category"),
+        clubs: countBy(clubsRes.data, "category"),
+      };
+
+      setStats(nextStats);
+      setBreakdowns(nextBreakdowns);
+      setLastUpdatedAt(new Date());
+    } catch (err) {
+      // Fail silently; cards will show 0s. You can enhance with toasts if desired.
+      setLastUpdatedAt(new Date());
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const contentCards = useMemo(
     () => [
@@ -197,6 +243,7 @@ export default function Overview() {
         icon: ImageIcon,
         to: "/gallery",
         accent: "bg-blue-600/10 text-blue-600",
+        breakdown: breakdowns.gallery,
       },
       {
         title: "Research",
@@ -204,6 +251,7 @@ export default function Overview() {
         icon: School,
         to: "/research",
         accent: "bg-purple-600/10 text-purple-600",
+        breakdown: breakdowns.research,
       },
       {
         title: "Faculty",
@@ -211,6 +259,7 @@ export default function Overview() {
         icon: UserSquare2,
         to: "/faculty",
         accent: "bg-emerald-600/10 text-emerald-600",
+        breakdown: breakdowns.faculty,
       },
       {
         title: "Awards",
@@ -218,6 +267,7 @@ export default function Overview() {
         icon: Award,
         to: "/award",
         accent: "bg-amber-600/10 text-amber-600",
+        breakdown: breakdowns.award,
       },
       {
         title: "Placements",
@@ -225,6 +275,7 @@ export default function Overview() {
         icon: GraduationCap,
         to: "/placements",
         accent: "bg-rose-600/10 text-rose-600",
+        breakdown: breakdowns.placements,
       },
       {
         title: "Recruiters",
@@ -232,6 +283,7 @@ export default function Overview() {
         icon: Users,
         to: "/recruiters",
         accent: "bg-cyan-600/10 text-cyan-600",
+        breakdown: breakdowns.recruiters,
       },
       {
         title: "EduTour",
@@ -239,6 +291,7 @@ export default function Overview() {
         icon: MapPinned,
         to: "/edutour",
         accent: "bg-teal-600/10 text-teal-600",
+        breakdown: breakdowns.edutour,
       },
       {
         title: "Banners",
@@ -246,6 +299,7 @@ export default function Overview() {
         icon: PanelsTopLeft,
         to: "/banner",
         accent: "bg-fuchsia-600/10 text-fuchsia-600",
+        breakdown: breakdowns.banner,
       },
       {
         title: "Testimonials",
@@ -253,6 +307,7 @@ export default function Overview() {
         icon: Inbox,
         to: "/testimonial",
         accent: "bg-lime-600/10 text-lime-600",
+        breakdown: breakdowns.testimonials,
       },
       {
         title: "Events",
@@ -260,6 +315,7 @@ export default function Overview() {
         icon: Calendar,
         to: "/events",
         accent: "bg-indigo-600/10 text-indigo-600",
+        breakdown: breakdowns.events,
       },
       {
         title: "Clubs",
@@ -267,6 +323,7 @@ export default function Overview() {
         icon: Users,
         to: "/clubs",
         accent: "bg-orange-600/10 text-orange-600",
+        breakdown: breakdowns.clubs,
       },
     ],
     [stats]
@@ -322,11 +379,21 @@ export default function Overview() {
             Visual summary of content, submissions, and activity.
           </p>
         </div>
-        {lastUpdatedAt && (
-          <div className="text-xs text-muted-foreground">
-            Updated {lastUpdatedAt.toLocaleString()}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {lastUpdatedAt && (
+            <div className="text-xs text-muted-foreground">
+              Updated {lastUpdatedAt.toLocaleString()}
+            </div>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={load}
+            disabled={isLoading}
+          >
+            {isLoading ? "Refreshing..." : "Refresh"}
+          </Button>
+        </div>
       </div>
 
       {/* Content Stats */}
@@ -412,7 +479,23 @@ export default function Overview() {
   );
 }
 
-function MetricCard({ title, value, icon: Icon, to, accent, isLoading }) {
+function MetricCard({
+  title,
+  value,
+  icon: Icon,
+  to,
+  accent,
+  isLoading,
+  breakdown,
+}) {
+  const [open, setOpen] = useState(false);
+  const entries = useMemo(() => {
+    if (!breakdown || Object.keys(breakdown).length === 0) return [];
+    return Object.entries(breakdown)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+  }, [breakdown]);
+
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -421,26 +504,74 @@ function MetricCard({ title, value, icon: Icon, to, accent, isLoading }) {
           <Icon className="h-4 w-4" />
         </div>
       </CardHeader>
-      <CardContent className="flex items-end justify-between">
-        <div className="text-2xl font-bold">
-          {isLoading ? (
-            <span className="inline-block h-6 w-14 rounded bg-muted animate-pulse" />
-          ) : (
-            numberFormatter.format(value)
-          )}
+      <CardContent>
+        <div className="flex items-end justify-between">
+          <div className="text-2xl font-bold">
+            {isLoading ? (
+              <span className="inline-block h-6 w-14 rounded bg-muted animate-pulse" />
+            ) : (
+              numberFormatter.format(value)
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {entries.length > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+                Details
+              </Button>
+            )}
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link to={to} aria-label={`Go to ${title}`}>
+                    <Button size="sm" variant="outline">
+                      Open
+                    </Button>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>Go to {title}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
         </div>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Link to={to} aria-label={`Go to ${title}`}>
-                <Button size="sm" variant="outline">
-                  Open
-                </Button>
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent>Go to {title}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+
+        {entries.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {entries.map(([k, v]) => (
+              <Badge key={k} variant="secondary" className="text-xs">
+                {k}: {v}
+              </Badge>
+            ))}
+            {Object.keys(breakdown || {}).length > entries.length && (
+              <span className="text-xs text-muted-foreground">+ more</span>
+            )}
+          </div>
+        )}
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{title} breakdown</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2 max-h-[50vh] overflow-auto">
+              {Object.entries(breakdown || {})
+                .sort((a, b) => b[1] - a[1])
+                .map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <span className="truncate mr-3">{k}</span>
+                    <span className="font-medium">{v}</span>
+                  </div>
+                ))}
+              {(!breakdown || Object.keys(breakdown).length === 0) && (
+                <div className="text-sm text-muted-foreground">
+                  No category data
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );
