@@ -1,8 +1,8 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-header("Access-Control-Allow-Methods: GET, POST, DELETE");
-header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
+header('Access-Control-Allow-Origin: *');
+header('Content-Type: application/json; charset=UTF-8');
+header('Access-Control-Allow-Methods: GET, POST, DELETE');
+header('Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With');
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/faculty.php';
@@ -24,7 +24,8 @@ try {
             break;
 
         case 'POST':
-            if (isset($_POST['id'])) {
+            // Treat empty or non-numeric id as create, not update
+            if (isset($_POST['id']) && $_POST['id'] !== '' && is_numeric($_POST['id'])) {
                 $id = $_POST['id'];
                 $title = $_POST['title'] ?? '';
                 $category = $_POST['category'] ?? 'Uncategorized';
@@ -42,7 +43,8 @@ try {
                 $link = $_POST['link'] ?? null;
                 $message = $_POST['message'] ?? null;
                 $file = $_FILES['file'] ?? null;
-                if (!$file) throw new Exception('No file uploaded.');
+                if (!$file)
+                    throw new Exception('No file uploaded.');
                 $id = $faculty->uploadFaculty($title, $category, $description, $link, $file, $message);
                 http_response_code(201);
                 echo json_encode(['id' => $id, 'message' => 'Image uploaded successfully']);
@@ -51,7 +53,8 @@ try {
 
         case 'DELETE':
             $id = $_GET['id'] ?? null;
-            if (!$id) throw new Exception('Missing image ID.');
+            if (!$id)
+                throw new Exception('Missing image ID.');
             $faculty->deleteFaculty($id);
             http_response_code(200);
             echo json_encode(['message' => 'Image deleted successfully']);

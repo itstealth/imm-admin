@@ -264,7 +264,6 @@ const FacultyGallery = () => {
         formData.append("description", uploadDetails[index]?.description || "");
         formData.append("link", uploadDetails[index]?.link || "");
         formData.append("message", uploadDetails[index]?.message || "");
-        formData.append("id", uploadDetails[index]?.id || "");
         formData.append(
           "designation",
           uploadDetails[index]?.designation || "Faculty"
