@@ -8,6 +8,7 @@ import {
 import { useAuth } from "./contexts/AuthContext";
 import Dashboard from "./pages/dashboard/Dashboard";
 import ImageGallery from "./pages/dashboard/ImageGallery";
+import Overview from "./pages/dashboard/Overview";
 import Events from "./pages/dashboard/Events";
 import Clubs from "./pages/dashboard/Clubs";
 import { BreadcrumbProvider } from "./contexts/BreadcrumbContext";
@@ -55,7 +56,8 @@ function App() {
 
           {/* Protected routes wrapped by Dashboard */}
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<ImageGallery />} />
+            <Route path="/" element={<Overview />} />
+            <Route path="/gallery" element={<ImageGallery />} />
             <Route path="/research" element={<Research />} />
             <Route path="/events" element={<Events />} />
             <Route path="/clubs" element={<Clubs />} />

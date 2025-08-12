@@ -82,7 +82,7 @@ const allNavMain = [
   // All your nav items here...
   {
     title: "Gallery",
-    url: "/",
+    url: "/gallery",
     icon: Image,
   },
   {
@@ -179,7 +179,6 @@ const data = {
       logo: GalleryVerticalEnd,
       plan: "Enterprise",
     },
-   
   ],
   projects: [
     {

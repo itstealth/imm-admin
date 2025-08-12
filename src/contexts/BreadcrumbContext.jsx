@@ -3,7 +3,7 @@ import { createContext, useContext, useState } from "react";
 const BreadcrumbContext = createContext();
 
 export function BreadcrumbProvider({ children }) {
-  const [currentBreadcrumb, setCurrentBreadcrumb] = useState("Image Gallery");
+  const [currentBreadcrumb, setCurrentBreadcrumb] = useState("Dashboard");
 
   return (
     <BreadcrumbContext.Provider
