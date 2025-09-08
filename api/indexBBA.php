@@ -36,14 +36,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
             $upload_dir = 'uploads/bba/';
             if (!file_exists($upload_dir)) {
-                mkdir($upload_dir, 0777, true);
+                mkdir($upload_dir, 0755, true); // More secure permissions
             }
             
-            $file_extension = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+            $file_extension = strtolower(pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION));
             $allowed_extensions = ['pdf', 'doc', 'docx'];
+            $max_file_size = 5 * 1024 * 1024; // 5MB limit
             
-            if (in_array(strtolower($file_extension), $allowed_extensions)) {
-                $file_name = uniqid() . '_' . basename($_FILES['file']['name']);
+            // Check file size
+            if ($_FILES['file']['size'] > $max_file_size) {
+                http_response_code(400);
+                echo json_encode(array("success" => false, "message" => "File size too large. Maximum 5MB allowed."));
+                exit();
+            }
+            
+            if (in_array($file_extension, $allowed_extensions)) {
+                // Sanitize filename and create unique name
+                $original_name = basename($_FILES['file']['name']);
+                $sanitized_name = preg_replace('/[^a-zA-Z0-9._-]/', '_', $original_name);
+                $file_name = uniqid() . '_' . $sanitized_name;
                 $file_path = $upload_dir . $file_name;
                 
                 if (!move_uploaded_file($_FILES['file']['tmp_name'], $file_path)) {
@@ -122,36 +133,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(array("success" => false, "message" => "Unable to save BBA application. Data is incomplete."));
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $stmt = $bba->readAll();
-    $num = $stmt->rowCount();
-
-    if ($num > 0) {
-        $submissions_arr = array();
-        $submissions_arr["data"] = array();
-
-        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            extract($row);
-            $submission_item = array(
-                "id" => $id,
-                "fullname" => $fullname,
-                "contact" => $contact,
-                "email" => $email,
-                "address" => $address,
-                "course" => $course,
-                "completed12th" => $completed12th,
-                "file_path" => $file_path,
-                "submission_date" => $submission_date
-            );
-            array_push($submissions_arr["data"], $submission_item);
+    // Check if requesting a specific submission by ID
+    if (isset($_GET['id']) && !empty($_GET['id'])) {
+        $id = intval($_GET['id']);
+        if ($bba->readOne($id)) {
+            http_response_code(200);
+            echo json_encode(array(
+                "success" => true,
+                "data" => array(
+                    "id" => $id,
+                    "fullname" => $bba->fullname,
+                    "contact" => $bba->contact,
+                    "email" => $bba->email,
+                    "address" => $bba->address,
+                    "course" => $bba->course,
+                    "completed12th" => $bba->completed12th,
+                    "file_path" => $bba->file_path
+                )
+            ));
+        } else {
+            http_response_code(404);
+            echo json_encode(array("success" => false, "message" => "BBA submission not found."));
         }
-        http_response_code(200);
-        $submissions_arr["success"] = true;
-        echo json_encode($submissions_arr);
     } else {
-        http_response_code(200);
-        echo json_encode(
-            array("success" => false, "message" => "No BBA submissions found.", "data" => [])
-        );
+        // Get all submissions
+        $stmt = $bba->readAll();
+        $num = $stmt->rowCount();
+
+        if ($num > 0) {
+            $submissions_arr = array();
+            $submissions_arr["data"] = array();
+
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                extract($row);
+                $submission_item = array(
+                    "id" => $id,
+                    "fullname" => $fullname,
+                    "contact" => $contact,
+                    "email" => $email,
+                    "address" => $address,
+                    "course" => $course,
+                    "completed12th" => $completed12th,
+                    "file_path" => $file_path,
+                    "submission_date" => $submission_date,
+                    "updated_at" => $updated_at
+                );
+                array_push($submissions_arr["data"], $submission_item);
+            }
+            http_response_code(200);
+            $submissions_arr["success"] = true;
+            echo json_encode($submissions_arr);
+        } else {
+            http_response_code(200);
+            echo json_encode(
+                array("success" => false, "message" => "No BBA submissions found.", "data" => [])
+            );
+        }
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
     $data = json_decode(file_get_contents("php://input"));

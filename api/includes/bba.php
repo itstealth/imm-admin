@@ -19,7 +19,7 @@ class BBA {
         $query = "INSERT INTO " . $this->table_name . "
                   SET fullname = :fullname, contact = :contact, email = :email, 
                       address = :address, course = :course, completed12th = :completed12th, 
-                      file_path = :file_path";
+                      file_path = :file_path, updated_at = CURRENT_TIMESTAMP";
 
         $stmt = $this->conn->prepare($query);
 
@@ -49,13 +49,36 @@ class BBA {
 
     public function readAll() {
         $query = "SELECT id, fullname, contact, email, address, course, completed12th, 
-                         file_path, submission_date FROM " . $this->table_name . " 
+                         file_path, submission_date, updated_at FROM " . $this->table_name . " 
                   ORDER BY submission_date DESC";
 
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
 
         return $stmt;
+    }
+
+    public function readOne($id) {
+        $query = "SELECT id, fullname, contact, email, address, course, completed12th, 
+                         file_path, submission_date, updated_at FROM " . $this->table_name . " 
+                  WHERE id = :id LIMIT 0,1";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(":id", $id);
+        $stmt->execute();
+
+        if ($stmt->rowCount() > 0) {
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            $this->fullname = $row['fullname'];
+            $this->contact = $row['contact'];
+            $this->email = $row['email'];
+            $this->address = $row['address'];
+            $this->course = $row['course'];
+            $this->completed12th = $row['completed12th'];
+            $this->file_path = $row['file_path'];
+            return true;
+        }
+        return false;
     }
 
     public function deleteMultiple($ids) {

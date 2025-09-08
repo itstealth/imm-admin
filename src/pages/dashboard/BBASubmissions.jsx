@@ -14,10 +14,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, FilterX, Trash2, Eye, Download, FileText } from "lucide-react";
+import { Search, FilterX, Trash2, Eye, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
-import api, { API_ENDPOINTS, getUploadUrl } from "@/lib/api";
+import api, { API_ENDPOINTS } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -237,12 +237,12 @@ const BBASubmissions = () => {
       Address: s.address ?? "",
       Course: s.course ?? "",
       "12th Completed": s.completed12th === "yes" ? "Yes" : "No",
-      "File Uploaded": s.file_path ? "Yes" : "No",
+      "Marksheet Uploaded": s.file_path ? "Yes" : "No",
       Date: s.submission_date ? formatDate(s.submission_date) : "",
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(rows, {
-      header: ["ID", "Full Name", "Contact", "Email", "Address", "Course", "12th Completed", "File Uploaded", "Date"],
+      header: ["ID", "Full Name", "Contact", "Email", "Address", "Course", "12th Completed", "Marksheet Uploaded", "Date"],
       skipHeader: false,
     });
     const workbook = XLSX.utils.book_new();
@@ -265,12 +265,6 @@ const BBASubmissions = () => {
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadFile = (filePath) => {
-    if (filePath) {
-      const fileUrl = getUploadUrl(filePath);
-      window.open(fileUrl, '_blank');
-    }
-  };
 
   return (
     <div className="p-4">
@@ -281,7 +275,7 @@ const BBASubmissions = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 items-end">
+          <div className="grid grid-cols-1 gap-4 items-end mb-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             <div className="space-y-1 sm:col-span-2 md:col-span-1">
               <Label htmlFor="search">Search</Label>
               <div className="relative">
@@ -292,7 +286,7 @@ const BBASubmissions = () => {
                   onChange={(e) => handleFilterChange("search", e.target.value)}
                   className="pl-8"
                 />
-                <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                <Search className="absolute left-2 top-1/2 w-4 h-4 text-gray-500 -translate-y-1/2" />
               </div>
             </div>
             <div className="space-y-1">
@@ -316,14 +310,14 @@ const BBASubmissions = () => {
               />
             </div>
             <Button onClick={resetFilters} variant="outline" className="h-10">
-              <FilterX className="mr-2 h-4 w-4" /> Reset
+              <FilterX className="mr-2 w-4 h-4" /> Reset
             </Button>
             <Button
               onClick={handleDownloadSheet}
               variant="secondary"
               className="h-10"
             >
-              <Download className="mr-2 h-4 w-4" /> Download Sheet
+              <Download className="mr-2 w-4 h-4" /> Download Sheet
             </Button>
             {Object.keys(rowSelection).filter((key) => rowSelection[key])
               .length > 0 && (
@@ -332,7 +326,7 @@ const BBASubmissions = () => {
                 variant="destructive"
                 className="h-10"
               >
-                <Trash2 className="mr-2 h-4 w-4" />
+                <Trash2 className="mr-2 w-4 h-4" />
                 Delete Selected (
                 {
                   Object.keys(rowSelection).filter((key) => rowSelection[key])
@@ -351,7 +345,7 @@ const BBASubmissions = () => {
           {isLoading ? (
             <div className="flex justify-center items-center h-64">
               <div className="text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+                <div className="mx-auto mb-2 w-8 h-8 rounded-full border-b-2 animate-spin border-primary"></div>
                 <p>Loading BBA submissions...</p>
               </div>
             </div>
@@ -384,6 +378,7 @@ const BBASubmissions = () => {
                     <TableHead>Address</TableHead>
                     <TableHead>Course</TableHead>
                     <TableHead>12th Completed</TableHead>
+                    <TableHead>Marksheet</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead className="w-[110px]">Actions</TableHead>
                   </TableRow>
@@ -428,6 +423,21 @@ const BBASubmissions = () => {
                           </span>
                         </TableCell>
                         <TableCell>
+                          {submission.file_path ? (
+                            <a
+                              href={`${API_ENDPOINTS.BASE}/${submission.file_path}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <Button variant="outline" size="sm">
+                                <Download className="mr-1 w-3 h-3" /> PDF
+                              </Button>
+                            </a>
+                          ) : (
+                            <span className="text-sm text-gray-500">No file</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
                           {submission.submission_date
                             ? new Date(
                                 submission.submission_date
@@ -435,35 +445,24 @@ const BBASubmissions = () => {
                             : "N/A"}
                         </TableCell>
                         <TableCell>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setSelectedSubmission(submission);
-                                setIsDialogOpen(true);
-                              }}
-                            >
-                              <Eye className="mr-1 h-3 w-3" /> View
-                            </Button>
-                            {submission.file_path && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleDownloadFile(submission.file_path)}
-                              >
-                                <FileText className="mr-1 h-3 w-3" /> File
-                              </Button>
-                            )}
-                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedSubmission(submission);
+                              setIsDialogOpen(true);
+                            }}
+                          >
+                            <Eye className="mr-1 w-3 h-3" /> View
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
                       <TableCell
-                        colSpan={9}
-                        className="text-center py-8 text-muted-foreground"
+                        colSpan={10}
+                        className="py-8 text-center text-muted-foreground"
                       >
                         No BBA submissions found matching your criteria.
                       </TableCell>
@@ -486,7 +485,7 @@ const BBASubmissions = () => {
           </DialogHeader>
 
           {selectedSubmission ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <div className="text-xs text-muted-foreground">Full Name</div>
                 <div className="font-medium">
@@ -543,13 +542,15 @@ const BBASubmissions = () => {
                 <div className="text-xs text-muted-foreground">Marksheet Uploaded</div>
                 <div className="font-medium">
                   {selectedSubmission.file_path ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleDownloadFile(selectedSubmission.file_path)}
+                    <a
+                      href={`${API_ENDPOINTS.BASE}/${selectedSubmission.file_path}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
-                      <FileText className="mr-2 h-4 w-4" /> Download File
-                    </Button>
+                      <Button variant="outline" size="sm">
+                        <Download className="mr-2 w-4 h-4" /> Download PDF
+                      </Button>
+                    </a>
                   ) : (
                     "No file uploaded"
                   )}
