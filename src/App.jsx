@@ -23,6 +23,7 @@ import TestimonialGallery from "./pages/dashboard/TestimonialGallery";
 import BrochureSubmissions from "./pages/dashboard/BrochureSubmissions";
 import { LoginForm } from "./pages/auth/LoginForm";
 import ContactSubmissions from "./pages/dashboard/ContactSubmissions";
+import BBASubmissions from "./pages/dashboard/BBASubmissions";
 import CareerManager from "./pages/dashboard/CareerManager";
 import JobApplications from "./pages/dashboard/JobApplications";
 import RecruitAndPartnerSubmissions from "./pages/dashboard/RecruitAndPartnerSubmissions";
@@ -75,6 +76,10 @@ function App() {
             <Route
               path="/contact-submissions"
               element={<ContactSubmissions />}
+            />
+            <Route
+              path="/bba-submissions"
+              element={<BBASubmissions />}
             />
             <Route path="/career-manager" element={<CareerManager />} />
             <Route path="/job-applications" element={<JobApplications />} />

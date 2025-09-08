@@ -76,6 +76,9 @@ export const API_ENDPOINTS = {
   // Testimonials
   TESTIMONIALS: `${API_BASE_URL}/indexTestimonial.php`,
 
+  // BBA Submissions
+  BBA: `${API_BASE_URL}/indexBBA.php`,
+
   // Uploads directory
   UPLOADS: `${API_BASE_URL}/uploads/`,
 };

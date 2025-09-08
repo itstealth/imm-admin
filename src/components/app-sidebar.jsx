@@ -53,6 +53,7 @@ const navMainRoles = {
     "Testimonials",
     "Brochure Submissions",
     "Contact Submissions",
+    "BBA Submissions",
     "Career Manager",
     "Job Applications",
     "Recruit and Partner",
@@ -74,6 +75,7 @@ const navMainRoles = {
   viewer: [
     "Brochure Submissions",
     "Contact Submissions",
+    "BBA Submissions",
     "Career Manager",
     "Job Applications",
     "Recruit and Partner",
@@ -151,6 +153,11 @@ const allNavMain = [
     title: "Contact Submissions",
     url: "/contact-submissions",
     icon: Mail,
+  },
+  {
+    title: "BBA Submissions",
+    url: "/bba-submissions",
+    icon: GraduationCap,
   },
   {
     title: "Career Manager",
