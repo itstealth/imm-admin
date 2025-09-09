@@ -34,9 +34,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         // Handle file upload
         if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
-            $upload_dir = 'uploads/bba/';
+            $upload_dir = __DIR__ . '/uploads/bba/';
             if (!file_exists($upload_dir)) {
-                mkdir($upload_dir, 0755, true); // More secure permissions
+                if (!mkdir($upload_dir, 0755, true)) {
+                    http_response_code(500);
+                    echo json_encode(array("success" => false, "message" => "Unable to create upload directory. Please contact administrator."));
+                    exit();
+                }
+            }
+            
+            // Check if directory is writable
+            if (!is_writable($upload_dir)) {
+                http_response_code(500);
+                echo json_encode(array("success" => false, "message" => "Upload directory is not writable. Please contact administrator."));
+                exit();
             }
             
             $file_extension = strtolower(pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION));
@@ -54,8 +65,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Sanitize filename and create unique name
                 $original_name = basename($_FILES['file']['name']);
                 $sanitized_name = preg_replace('/[^a-zA-Z0-9._-]/', '_', $original_name);
-                $file_name = uniqid() . '_' . $sanitized_name;
-                $file_path = $upload_dir . $file_name;
+                 $file_name = uniqid() . '_' . $sanitized_name;
+                 $file_path = $upload_dir . $file_name;
+                 $relative_file_path = 'uploads/bba/' . $file_name; // Save relative path in database
                 
                 if (!move_uploaded_file($_FILES['file']['tmp_name'], $file_path)) {
                     http_response_code(500);
@@ -115,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bba->address = $data->address;
         $bba->course = $data->course;
         $bba->completed12th = $data->completed12th;
-        $bba->file_path = $file_path;
+         $bba->file_path = isset($relative_file_path) ? $relative_file_path : null;
 
         if ($bba->create()) {
             http_response_code(201);

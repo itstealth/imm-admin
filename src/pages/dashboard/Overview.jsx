@@ -34,6 +34,7 @@ import {
   FileText,
   Upload,
   Sparkles,
+  BookOpen,
 } from "lucide-react";
 
 const numberFormatter = new Intl.NumberFormat(undefined, {
@@ -62,6 +63,7 @@ export default function Overview() {
     jobs: 0,
     jobApplications: 0,
     recruitAndPartner: 0,
+    bbaSubmissions: 0,
   });
   const [breakdowns, setBreakdowns] = useState({
     gallery: {},
@@ -130,6 +132,7 @@ export default function Overview() {
         jobsRes,
         jobAppsRes,
         recruitAndPartnerRes,
+        bbaRes,
       ] = await Promise.all([
         api.get(
           `${API_ENDPOINTS.GALLERY}?category=${allowedGalleryCategories}`
@@ -151,6 +154,7 @@ export default function Overview() {
         api.get(API_ENDPOINTS.CAREER),
         api.get(API_ENDPOINTS.JOB_APPLICATIONS),
         api.get(API_ENDPOINTS.RECRUIT_AND_PARTNER),
+        api.get(API_ENDPOINTS.BBA),
       ]);
 
       const brochureData = Array.isArray(brochureRes.data?.data)
@@ -162,6 +166,11 @@ export default function Overview() {
         ? contactRes.data.data
         : Array.isArray(contactRes.data)
         ? contactRes.data
+        : [];
+      const bbaData = Array.isArray(bbaRes.data?.data)
+        ? bbaRes.data.data
+        : Array.isArray(bbaRes.data)
+        ? bbaRes.data
         : [];
 
       const nextStats = {
@@ -193,6 +202,7 @@ export default function Overview() {
           : Array.isArray(recruitAndPartnerRes.data)
           ? recruitAndPartnerRes.data.length
           : 0,
+        bbaSubmissions: bbaData.length,
       };
 
       // Helper to count by key
@@ -332,6 +342,13 @@ export default function Overview() {
   const submissionCards = useMemo(
     () => [
       {
+        title: "BBA Submissions",
+        value: stats.bbaSubmissions,
+        icon: BookOpen,
+        to: "/bba-submissions",
+        accent: "bg-blue-600/10 text-blue-600",
+      },
+      {
         title: "Brochure Submissions",
         value: stats.brochureSubmissions,
         icon: FileText,
@@ -372,14 +389,14 @@ export default function Overview() {
 
   return (
     <div className="mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold">Overview</h1>
           <p className="text-sm text-muted-foreground">
             Visual summary of content, submissions, and activity.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex gap-3 items-center">
           {lastUpdatedAt && (
             <div className="text-xs text-muted-foreground">
               Updated {lastUpdatedAt.toLocaleString()}
@@ -397,26 +414,26 @@ export default function Overview() {
       </div>
 
       {/* Content Stats */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
         {contentCards.map((item) => (
           <MetricCard key={item.title} {...item} isLoading={isLoading} />
         ))}
       </section>
 
       {/* Submissions & Careers */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {submissionCards.map((item) => (
           <MetricCard key={item.title} {...item} isLoading={isLoading} />
         ))}
       </section>
 
       {/* Quick actions */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
             <Link to="/gallery">
               <Button className="justify-start" variant="outline">
                 Manage Gallery
@@ -462,6 +479,11 @@ export default function Overview() {
                 Manage EduTour
               </Button>
             </Link>
+            <Link to="/bba-submissions">
+              <Button className="justify-start" variant="outline">
+                Manage BBA Submissions
+              </Button>
+            </Link>
           </CardContent>
         </Card>
         <Card>
@@ -498,22 +520,22 @@ function MetricCard({
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <CardHeader className="flex flex-row justify-between items-center pb-2 space-y-0">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
         <div className={`p-2 rounded-md ${accent}`}>
-          <Icon className="h-4 w-4" />
+          <Icon className="w-4 h-4" />
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex items-end justify-between">
+        <div className="flex justify-between items-end">
           <div className="text-2xl font-bold">
             {isLoading ? (
-              <span className="inline-block h-6 w-14 rounded bg-muted animate-pulse" />
+              <span className="inline-block w-14 h-6 rounded animate-pulse bg-muted" />
             ) : (
               numberFormatter.format(value)
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex gap-2 items-center">
             {entries.length > 0 && (
               <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
                 Details
@@ -535,7 +557,7 @@ function MetricCard({
         </div>
 
         {entries.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 mt-3">
             {entries.map(([k, v]) => (
               <Badge key={k} variant="secondary" className="text-xs">
                 {k}: {v}
@@ -558,9 +580,9 @@ function MetricCard({
                 .map(([k, v]) => (
                   <div
                     key={k}
-                    className="flex items-center justify-between text-sm"
+                    className="flex justify-between items-center text-sm"
                   >
-                    <span className="truncate mr-3">{k}</span>
+                    <span className="mr-3 truncate">{k}</span>
                     <span className="font-medium">{v}</span>
                   </div>
                 ))}
@@ -579,7 +601,7 @@ function MetricCard({
 
 function HealthItem({ label, ok }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex justify-between items-center">
       <span className="text-muted-foreground">{label}</span>
       <span
         className={`text-xs px-2 py-0.5 rounded ${

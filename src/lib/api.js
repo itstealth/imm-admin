@@ -81,6 +81,9 @@ export const API_ENDPOINTS = {
 
   // Uploads directory
   UPLOADS: `${API_BASE_URL}/uploads/`,
+  
+  // BBA specific uploads
+  BBA_UPLOADS: `${API_BASE_URL}/uploads/bba/`,
 };
 
 // Helper function to get API URL with optional path
