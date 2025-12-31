@@ -139,6 +139,7 @@ export default function Clubs() {
     "Global Voices Club",
     "Research Club",
     "Sports Club",
+    "Personality Enhancement Club",
   ];
 
   const handleAddTag = () => {
